@@ -7,6 +7,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import type { CaseBundle, EvidenceReceipt } from '../types';
+import { CASE_PLAIN_LABELS } from '../lib/labels';
 import { REGIME_LABELS } from '../data/fixtures';
 
 interface TranscriptDiffViewerProps {
@@ -143,13 +144,13 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
 
   return (
     <section className="rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-      {/* Top Case Selector Strip */}
+      {/* Top Transcript Selector Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/70 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 mr-1">
             <Terminal className="h-4 w-4 text-slate-700" />
             <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-              Raw vs Filtered CLI Output
+              Inspect Raw vs Filtered Terminal Output
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -182,23 +183,23 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-slate-300 hover:text-slate-950 transition-colors"
         >
           <FlaskConical className="h-3.5 w-3.5 text-indigo-600" />
-          <span>Load in Filter Playground</span>
+          <span>Open in Filter Playground</span>
         </button>
       </div>
 
-      {/* Case Metadata & Stage Accounting Ribbon */}
+      {/* Transcript Metadata & Stage Accounting Ribbon */}
       <div className="border-b border-slate-200/80 px-4 py-3 bg-white space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded">
-              {transcript.case_id}
+            <span className="text-xs font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded">
+              {CASE_PLAIN_LABELS[transcript.case_id] ?? transcript.case_id}
             </span>
             <code className="font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
               $ {transcript.command_label}
             </code>
           </div>
-          <span className="text-[11px] font-semibold text-slate-600">
-            Regime: <span className="text-slate-900">{regime.label}</span>
+          <span className="text-[11px] font-medium text-slate-600">
+            Scenario: <strong className="text-slate-900">{regime.label}</strong>
           </span>
         </div>
 
@@ -206,38 +207,38 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           <strong className="font-semibold text-slate-900">Question:</strong> {transcript.question}
         </p>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] font-mono">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px]">
           <span className="text-slate-700">
-            raw output: <strong>{filterResult.raw_chars.toLocaleString()} ch</strong>
+            Raw CLI: <strong className="font-mono">{filterResult.raw_chars.toLocaleString()} ch</strong>
           </span>
           <ArrowRight className="h-3 w-3 text-slate-400" />
           <span className="text-slate-700">
-            filtered output:{' '}
-            <strong>{filterResult.filtered_chars.toLocaleString()} ch</strong> (
-            <span className="text-indigo-700 font-semibold">-{filterReductionPct}%</span>)
+            Filtered CLI:{' '}
+            <strong className="font-mono">{filterResult.filtered_chars.toLocaleString()} ch</strong> (
+            <span className="font-mono text-indigo-700 font-semibold">-{filterReductionPct}%</span>)
           </span>
           <ArrowRight className="h-3 w-3 text-slate-400" />
           <span className="text-emerald-800">
-            plain_sel final: <strong>{plainSel.downstream_context_chars} ch</strong>
+            Raw + osp-gen1: <strong className="font-mono">{plainSel.downstream_context_chars} ch</strong>
           </span>
           <span className="text-amber-900">
-            filter_sel final: <strong>{filterSel.downstream_context_chars} ch</strong>
+            Filtered + osp-gen1: <strong className="font-mono">{filterSel.downstream_context_chars} ch</strong>
           </span>
-          <span className="ml-auto text-slate-500">
+          <span className="ml-auto font-mono text-slate-500">
             {plainSel.selector_tokens !== null || filterSel.selector_tokens !== null ? (
               <>
-                osp-gen1 tok:{' '}
+                osp-gen1 tokens:{' '}
                 <strong className="text-emerald-800">
                   {plainSel.selector_tokens ?? '—'} / {filterSel.selector_tokens ?? '—'}
                 </strong>{' '}
-                (cost:{' '}
+                (
                 <strong className="text-emerald-800">
                   ${((plainSel.measured_cost ?? 0) + (filterSel.measured_cost ?? 0)).toFixed(6)}
                 </strong>
                 )
               </>
             ) : (
-              'provider tokens/cost: null'
+              'offline tokens/cost: null'
             )}
           </span>
         </div>
@@ -246,19 +247,18 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2 text-xs text-rose-900">
             <AlertOctagon className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
             <div>
-              <strong className="font-semibold">Why Aggressive Log Filtering Fails Here:</strong>{' '}
-              The stand-in log filter (<code className="font-mono font-semibold">rtk_standin_offline_v1</code>)
-              stripped pytest&apos;s <code className="font-mono">warnings summary</code> block, deleting the deprecation warning you asked about.{' '}
+              <strong className="font-semibold">Why aggressive log filtering fails here:</strong>{' '}
+              The local log filter stripped pytest&apos;s <code className="font-mono">warnings summary</code> block, deleting the deprecation warning you asked about.{' '}
               {filterSel.outcome === 'false_abstention' ? (
                 <>
-                  Because the warning is already gone, <code className="font-mono font-semibold">filter_selector</code>{' '}
-                  honestly abstains instead of guessing — while <code className="font-mono font-semibold">plain_selector</code>{' '}
+                  Because the warning is already gone, <strong>Filtered output + osp-gen1</strong>{' '}
+                  honestly says &apos;Not found&apos; instead of guessing — while <strong>Raw output + osp-gen1</strong>{' '}
                   still extracts the exact warning directly from raw output.
                 </>
               ) : (
                 <>
-                  Because the warning is gone, <code className="font-mono font-semibold">filter_selector</code>{' '}
-                  only sees <code className="font-mono">&quot;8 passed, 1 warning in 0.19s&quot;</code> — a real line from the log, but missing the actual deprecated function name.
+                  Because the warning is gone, <strong>Filtered output + osp-gen1</strong>{' '}
+                  only sees <code className="font-mono">&quot;8 passed, 1 warning in 0.19s&quot;</code> — a real quote, but missing the actual deprecated function name.
                 </>
               )}
             </div>
@@ -268,26 +268,22 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
 
       {/* Side-by-Side Diff Panes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        {/* Left: Raw Stdout + plain_selector span */}
+        {/* Left: Raw CLI output + Raw output + osp-gen1 quote */}
         <div className="flex flex-col min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50 px-3.5 py-2 text-[11px]">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-800">
-                Raw CLI output
-              </span>
+              <span className="font-semibold text-slate-800">Raw CLI output</span>
               <span className="text-slate-500">({filterResult.raw_line_count} lines)</span>
             </div>
             <div className="flex items-center gap-2">
               {plainSel.receipts[0] ? (
-                <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
+                <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
                   <CheckCircle2 className="h-3 w-3" />
-                  <span>
-                    Extracted · Line {plainSel.receipts[0].line_start}
-                  </span>
+                  <span>Exact quote · Line {plainSel.receipts[0].line_start}</span>
                 </span>
               ) : (
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-indigo-800">
-                  not found (abstained)
+                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-indigo-800">
+                  Said &apos;Not found&apos;
                 </span>
               )}
             </div>
@@ -295,7 +291,7 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
 
           <div
             ref={rawScrollRef}
-            className="relative overflow-auto thin-scroll max-h-[310px] bg-[#fcfcfd] p-2.5 font-mono text-[11px] leading-relaxed"
+            className="relative overflow-auto thin-scroll max-h-[300px] bg-[#fcfcfd] p-2.5 font-mono text-[11px] leading-relaxed"
           >
             {rawLines.map((line) => (
               <div
@@ -344,34 +340,33 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           </div>
         </div>
 
-        {/* Right: Stand-In Filtered Stdout + filter_selector span */}
+        {/* Right: Filtered CLI output + Filtered output + osp-gen1 quote */}
         <div className="flex flex-col min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50 px-3.5 py-2 text-[11px]">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-800">
-                Filtered CLI output
-              </span>
+              <span className="font-semibold text-slate-800">Filtered CLI output</span>
               <span className="rounded bg-amber-100/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
-                rtk_standin_offline_v1
+                local stand-in filter
               </span>
             </div>
             <div className="flex items-center gap-2">
               {filterSel.receipts[0] ? (
                 <span
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold ring-1 ring-inset ${
+                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset ${
                     filterSel.outcome === 'wrong_evidence_valid_span'
                       ? 'bg-amber-50 text-amber-900 ring-amber-600/30'
                       : 'bg-emerald-50 text-emerald-800 ring-emerald-600/20'
                   }`}
                 >
                   <span>
-                    Extracted · Line {filterSel.receipts[0].line_start}
-                    {filterSel.outcome === 'wrong_evidence_valid_span' ? ' · wrong line' : ''}
+                    {filterSel.outcome === 'wrong_evidence_valid_span'
+                      ? `Real quote, wrong line · Line ${filterSel.receipts[0].line_start}`
+                      : `Exact quote · Line ${filterSel.receipts[0].line_start}`}
                   </span>
                 </span>
               ) : (
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-indigo-800">
-                  not found (abstained)
+                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-indigo-800">
+                  Said &apos;Not found&apos;
                 </span>
               )}
             </div>
@@ -379,7 +374,7 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
 
           <div
             ref={filteredScrollRef}
-            className="relative overflow-auto thin-scroll max-h-[310px] bg-[#fcfcfd] p-2.5 font-mono text-[11px] leading-relaxed"
+            className="relative overflow-auto thin-scroll max-h-[300px] bg-[#fcfcfd] p-2.5 font-mono text-[11px] leading-relaxed"
           >
             {filteredLines.map((line) => (
               <div key={line.lineNumber} className="flex items-baseline gap-2 px-1.5 py-0.5 text-slate-800">
@@ -416,8 +411,8 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           </div>
 
           <div className="mt-auto border-t border-slate-100 bg-slate-50/40 px-3.5 py-1.5 text-[10.5px] text-slate-500">
-            <strong className="font-semibold text-slate-700">Transform:</strong>{' '}
-            {filterResult.transform_notes} (explicit stand-in; real <code className="font-mono">rtk</code> binary not installed).
+            <strong className="font-semibold text-slate-700">Filter rules:</strong>{' '}
+            {filterResult.transform_notes} (deterministic stand-in; real <code className="font-mono">rtk</code> binary not installed).
           </div>
         </div>
       </div>

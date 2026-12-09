@@ -41,33 +41,33 @@ export const FIXTURE_META = {
 
 export const REGIME_LABELS: Record<StackingRegime, { label: string; short: string; tone: 'emerald' | 'amber' | 'rose' | 'indigo' | 'slate' }> = {
   overlapping_noise_filter_suffices: {
-    label: 'Overlapping noise (filter suffices)',
-    short: 'Overlapping noise',
+    label: 'Boilerplate noise (local filter helps)',
+    short: 'Boilerplate noise',
     tone: 'slate',
   },
   abstention_check: {
-    label: 'Abstention check (absent target)',
-    short: 'Abstention check',
+    label: "Not-found check (answer isn't in output)",
+    short: 'Not-found check',
     tone: 'indigo',
   },
   distinct_work_complementary: {
-    label: 'Distinct work (complementary)',
-    short: 'Distinct work',
+    label: 'Decoy matches (filter + osp-gen1 stack)',
+    short: 'Filter + osp-gen1 stack',
     tone: 'emerald',
   },
   cheaper_baseline_wins: {
-    label: 'Cheaper baseline wins (171 ch)',
-    short: 'Baseline wins',
+    label: 'Already tiny (171 chars — raw output wins)',
+    short: 'Raw output wins',
     tone: 'indigo',
   },
   mostly_overlapping_noise: {
-    label: 'Mostly overlapping noise',
-    short: 'Mostly overlap',
+    label: 'Verbose traceback (both trim boilerplate)',
+    short: 'Verbose traceback',
     tone: 'slate',
   },
   failure_condition_overfiltering: {
-    label: 'Failure: lossy over-filtering',
-    short: 'Over-filtered!',
+    label: 'Over-filtering deletes needed warning',
+    short: 'Warning deleted!',
     tone: 'rose',
   },
 };

@@ -72,7 +72,7 @@ Measured directly from [`examples/live_osp_gen1_report.json`](examples/live_osp_
 | Verbatim quote match | **`9/9` (100%)** exact matching lines (`5/5` plain, `4/4` filtered) |
 | `osp-gen1` input tokens | **`3,889` tokens** total (`2,596` plain_selector · `1,293` filter_selector) |
 | Measured USD cost | **`$0.000117`** total (`$0.000078` plain_selector · `$0.000039` filter_selector) |
-| Latency (provider vs e2e) | Avg **`65.2 ms`** provider compute (`48.4–80.6 ms`) vs avg **`1.05 s`** (`1,046.0 ms`) end-to-end client latency |
+| Latency (provider vs e2e) | Avg **`39.5 ms`** provider compute (`30.4–57.9 ms`) vs avg **`0.83 s`** (`826.6 ms`) end-to-end client latency |
 | Context-char reduction | `plain_selector`: `8,320 → 218` chars (`97.4%` smaller) · `filter_selector`: `3,535 → 173` chars (`95.1%` smaller than filtered input; chars ≠ unmeasured downstream LLM tokens) |
 
 ### Per-Arm Breakdown (Live Run)

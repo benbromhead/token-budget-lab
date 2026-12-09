@@ -117,6 +117,7 @@ def execute_filter_ablation(
 
     rows_by_arm: dict[str, list[StageAccountingRow]] = {arm: [] for arm in ARMS}
     receipts_log: list[dict[str, Any]] = []
+    evidence_log: list[dict[str, Any]] = []
 
     for case in cases:
         gold = gold_labels[case.case_id]
@@ -232,7 +233,11 @@ def execute_filter_ablation(
                 )
 
             outcome, v_span, r_ev, abst, c_abst = grade_selector_case(
-                sel.status, sel.receipts, gold
+                sel.status,
+                sel.receipts,
+                gold,
+                evidence_receipts=sel.evidence_receipts,
+                submitted_text=submitted_text,
             )
             sel_in_chars = len(submitted_text)
             sel_in_bytes = len(submitted_text.encode("utf-8"))
@@ -241,6 +246,15 @@ def execute_filter_ablation(
             down_bytes = len(downstream_text.encode("utf-8"))
             total_ms = round((fres.local_ms if used_filter else 0.0) + sel.end_to_end_ms, 3)
 
+            row_notes = (
+                sel.error_detail
+                or (
+                    sel.diagnostics_note
+                    if sel.diagnostics_note and "ignored " in sel.diagnostics_note
+                    else None
+                )
+                or gold.get("stacking_regime")
+            )
             rows_by_arm[arm].append(
                 StageAccountingRow(
                     case_id=case.case_id,
@@ -280,7 +294,7 @@ def execute_filter_ablation(
                     retries=sel.retries,
                     submitted_text_digest=submitted_digest,
                     receipt_count=len(sel.receipts),
-                    notes=sel.error_detail or gold.get("stacking_regime"),
+                    notes=row_notes,
                 )
             )
 
@@ -301,6 +315,27 @@ def execute_filter_ablation(
                         "line_end": r.line_end,
                         "is_valid_slice": r.is_valid_slice,
                         "quoted_text": r.quoted_text,
+                        "outcome": outcome,
+                    }
+                )
+
+            for ev in sel.evidence_receipts:
+                evidence_log.append(
+                    {
+                        "case_id": case.case_id,
+                        "arm": arm,
+                        "source_id": ev.source_id,
+                        "repo": ev.repo,
+                        "commit": ev.commit,
+                        "path": ev.path,
+                        "submitted_stage": ev.submitted_stage,
+                        "submitted_text_digest": ev.submitted_text_digest,
+                        "char_start": ev.char_start,
+                        "char_end": ev.char_end,
+                        "line_start": ev.line_start,
+                        "line_end": ev.line_end,
+                        "is_valid_slice": ev.is_valid_slice,
+                        "quoted_text": ev.quoted_text,
                         "outcome": outcome,
                     }
                 )
@@ -328,6 +363,7 @@ def execute_filter_ablation(
         "arm_summaries": summaries,
         "case_rows": all_rows,
         "receipts": receipts_log,
+        "evidence_spans": evidence_log,
     }
 
 

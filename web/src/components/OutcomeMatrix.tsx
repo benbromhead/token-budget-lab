@@ -27,6 +27,14 @@ function renderCellStatus(row: StageAccountingRow) {
       </span>
     );
   }
+  if (row.outcome === 'false_abstention') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 whitespace-nowrap">
+        <XCircle className="h-3 w-3 shrink-0" />
+        <span>FALSE ABST</span>
+      </span>
+    );
+  }
   if (row.outcome === 'correct_abstention') {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-600/20 whitespace-nowrap">

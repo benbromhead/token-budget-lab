@@ -52,6 +52,9 @@ class SelectorCaseOutput:
     selector_calls: int
     retries: int
     error_detail: str | None = None
+    evidence_receipts: tuple[EvidenceReceipt, ...] = ()
+    api_status: str | None = None
+    diagnostics_note: str | None = None
 
 
 def _redact_secret(text: str, secret: str) -> str:
@@ -178,12 +181,29 @@ def extract_live_span(
     provider_ms = round(float(raw_lat), 2) if isinstance(raw_lat, (int, float)) else None
 
     api_status = str(resp.get("status", "error"))
-    raw_spans = resp.get("spans") or []
+    raw_spans_field = resp.get("spans")
+    raw_spans = (
+        [sp for sp in raw_spans_field if isinstance(sp, dict)]
+        if isinstance(raw_spans_field, list)
+        else []
+    )
+    raw_evidence_field = resp.get("evidence")
+    raw_evidence = (
+        [sp for sp in raw_evidence_field if isinstance(sp, dict)]
+        if isinstance(raw_evidence_field, list)
+        else []
+    )
 
-    if api_status in ("empty", "insufficient") and not raw_spans:
+    if api_status in ("empty", "insufficient"):
+        diag_note = (
+            f"api_status={api_status}; ignored {len(raw_spans)} low-confidence span(s)"
+            if raw_spans
+            else f"api_status={api_status}"
+        )
         return SelectorCaseOutput(
             status="abstained",
             receipts=(),
+            evidence_receipts=(),
             model=resp.get("model") or model,
             request_id=resp.get("request_id"),
             lane=resp.get("lane"),
@@ -193,12 +213,15 @@ def extract_live_span(
             selector_measured_cost=selector_cost,
             selector_calls=1,
             retries=0,
+            api_status=api_status,
+            diagnostics_note=diag_note,
         )
 
     if api_status not in ("answered", "partial"):
         return SelectorCaseOutput(
             status="error",
             receipts=(),
+            evidence_receipts=(),
             model=resp.get("model") or model,
             request_id=resp.get("request_id"),
             lane=resp.get("lane"),
@@ -209,12 +232,15 @@ def extract_live_span(
             selector_calls=1,
             retries=0,
             error_detail=f"unexpected_api_status:{api_status}",
+            api_status=api_status,
+            diagnostics_note=f"api_status={api_status}",
         )
 
     if not raw_spans:
         return SelectorCaseOutput(
             status="error",
             receipts=(),
+            evidence_receipts=(),
             model=resp.get("model") or model,
             request_id=resp.get("request_id"),
             lane=resp.get("lane"),
@@ -225,6 +251,8 @@ def extract_live_span(
             selector_calls=1,
             retries=0,
             error_detail=f"missing_spans_for_status:{api_status}",
+            api_status=api_status,
+            diagnostics_note=f"api_status={api_status}",
         )
 
     verified_list: list[EvidenceReceipt] = []
@@ -247,9 +275,37 @@ def extract_live_span(
             any_invalid = True
         verified_list.append(v)
 
+    verified_evidence: list[EvidenceReceipt] = []
+    dropped_evidence = 0
+    for ev in raw_evidence:
+        ev_candidate = EvidenceReceipt(
+            source_id=str(ev.get("source_id", case.source_id)),
+            repo=case.repo,
+            commit=case.commit,
+            path=case.path,
+            submitted_stage=submitted_stage,
+            submitted_text_digest=expected_digest,
+            char_start=ev.get("start"),
+            char_end=ev.get("end"),
+            quoted_text=str(ev.get("text", "")),
+            status="verified",
+        )
+        ev_v = verify_receipt(submitted_text, expected_digest, ev_candidate)
+        if ev_v.is_valid_slice and ev_v.source_id == case.source_id:
+            verified_evidence.append(ev_v)
+        else:
+            dropped_evidence += 1
+
+    diag_parts: list[str] = []
+    if api_status != "answered":
+        diag_parts.append(f"api_status={api_status}")
+    if dropped_evidence:
+        diag_parts.append(f"dropped {dropped_evidence} invalid evidence span(s)")
+
     return SelectorCaseOutput(
         status="invalid_span" if any_invalid else "answered",
         receipts=tuple(verified_list),
+        evidence_receipts=tuple(verified_evidence),
         model=resp.get("model") or model,
         request_id=resp.get("request_id"),
         lane=resp.get("lane"),
@@ -260,4 +316,6 @@ def extract_live_span(
         selector_calls=1,
         retries=0,
         error_detail="invalid_span_from_live_api" if any_invalid else None,
+        api_status=api_status,
+        diagnostics_note="; ".join(diag_parts) if diag_parts else None,
     )

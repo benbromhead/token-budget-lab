@@ -37,6 +37,14 @@
       "required_substrings": [
         "INVOICE_CURRENCY_FALLBACK = \"EUR\""
       ],
+      "acceptable_line_spans": [
+        {
+          "line_contains": "INVOICE_CURRENCY_FALLBACK = \"EUR\"",
+          "required_substrings": [
+            "EUR"
+          ]
+        }
+      ],
       "forbidden_substrings": [],
       "stacking_regime": "cheaper_baseline_wins",
       "note": "Raw output is only 171 chars; plain unfiltered baseline wins with zero filter or selector overhead."

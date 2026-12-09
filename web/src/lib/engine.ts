@@ -8,6 +8,7 @@ import type {
 } from '../types';
 import {
   FIXTURE_META,
+  LIVE_REPORT,
   loadGoldLabels,
   loadSelectorReplay,
   loadTranscriptCases,
@@ -426,6 +427,97 @@ export function buildExperimentDataset(): ExperimentDataset {
       sum_selector_calls: rowsForArm.reduce((acc, r) => acc + r.selector_calls, 0),
       sum_selector_tokens: null,
       sum_measured_cost_usd: null,
+      main_model_tokens_measured: false,
+    };
+  }
+
+  return {
+    cases,
+    rows: allRows,
+    armSummaries,
+    orderedArmSummaries: ARM_ORDER.map((a) => armSummaries[a]),
+  };
+}
+
+export function buildLiveExperimentDataset(): ExperimentDataset {
+  const transcripts = loadTranscriptCases();
+  const goldLabels = loadGoldLabels();
+
+  const liveRows = LIVE_REPORT.case_rows as Array<Omit<StageAccountingRow, 'receipts'>>;
+  const liveReceipts = LIVE_REPORT.receipts as Array<{
+    case_id: string;
+    arm: ArmId;
+    source_id: string;
+    submitted_stage: 'raw_stdout' | 'filtered_stdout';
+    submitted_text_digest: string;
+    char_start: number;
+    char_end: number;
+    line_start: number | null;
+    line_end: number | null;
+    is_valid_slice: boolean;
+    quoted_text: string;
+  }>;
+  const liveArmSummaries = LIVE_REPORT.arm_summaries as Array<
+    Omit<ArmAggregateSummary, 'label' | 'filter_label' | 'sum_filtered_stdout_chars'>
+  >;
+
+  const rowsByKey = new Map<string, StageAccountingRow>();
+  const allRows: StageAccountingRow[] = [];
+
+  for (const r of liveRows) {
+    const matchingReceipts: EvidenceReceipt[] = liveReceipts
+      .filter((rec) => rec.case_id === r.case_id && rec.arm === r.arm)
+      .map((rec) => ({
+        source_id: rec.source_id,
+        submitted_stage: rec.submitted_stage,
+        submitted_text_digest: rec.submitted_text_digest,
+        char_start: rec.char_start,
+        char_end: rec.char_end,
+        quoted_text: rec.quoted_text,
+        line_start: rec.line_start,
+        line_end: rec.line_end,
+        is_valid_slice: rec.is_valid_slice,
+        validation_error: rec.is_valid_slice ? null : 'invalid_span',
+      }));
+    const fullRow: StageAccountingRow = {
+      ...r,
+      receipts: matchingReceipts,
+    };
+    rowsByKey.set(`${r.case_id}::${r.arm}`, fullRow);
+    allRows.push(fullRow);
+  }
+
+  const cases: CaseBundle[] = transcripts.map((t) => {
+    const gold = goldLabels[t.case_id];
+    const filterResult = applyStandinFilter(t.raw_text, t.tool_kind);
+    const armRows = {
+      plain_none: rowsByKey.get(`${t.case_id}::plain_none`)!,
+      filter_none: rowsByKey.get(`${t.case_id}::filter_none`)!,
+      plain_selector: rowsByKey.get(`${t.case_id}::plain_selector`)!,
+      filter_selector: rowsByKey.get(`${t.case_id}::filter_selector`)!,
+    };
+    return {
+      transcript: t,
+      gold,
+      filterResult,
+      armRows,
+    };
+  });
+
+  const armSummaries = {} as Record<ArmId, ArmAggregateSummary>;
+  for (const s of liveArmSummaries) {
+    const arm = s.arm as ArmId;
+    const meta = ARM_METADATA[arm];
+    const rowsForArm = allRows.filter((r) => r.arm === arm);
+    const hasFiltered = rowsForArm.some((r) => r.filtered_stdout_chars !== null);
+    armSummaries[arm] = {
+      ...s,
+      arm,
+      label: meta.label,
+      filter_label: meta.filterLabel,
+      sum_filtered_stdout_chars: hasFiltered
+        ? rowsForArm.reduce((acc, r) => acc + (r.filtered_stdout_chars ?? 0), 0)
+        : null,
       main_model_tokens_measured: false,
     };
   }

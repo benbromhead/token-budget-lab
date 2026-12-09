@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from demo.evaluate import grade_selector_case
+from demo.output_filter import apply_standin_filter
 from demo.receipts import EvidenceReceipt, load_gold_labels, load_manifest, verify_receipt
 from demo.runner import execute_filter_ablation
 
@@ -95,3 +96,116 @@ def test_always_abstain_never_scores_as_success() -> None:
 
     assert false_abstentions == 5
     assert correct_abstentions == 1
+
+
+def test_c04_atomic_eur_span_and_evidence_span_pass_while_wrong_line_and_c06_overfilter_fail() -> None:
+    _, cases = load_manifest()
+    gold = load_gold_labels()
+    c04 = next(c for c in cases if c.case_id == "c04_search_tiny_exact_hit")
+    g04 = gold["c04_search_tiny_exact_hit"]
+
+    # 1. Raw stdout atomic span "EUR" on line 2 -> PASS
+    raw_start = c04.raw_text.index("EUR")
+    raw_rec = verify_receipt(
+        c04.raw_text,
+        c04.sha256_digest,
+        EvidenceReceipt(
+            source_id=c04.source_id,
+            repo=c04.repo,
+            commit=c04.commit,
+            path=c04.path,
+            submitted_stage="raw_stdout",
+            submitted_text_digest=c04.sha256_digest,
+            char_start=raw_start,
+            char_end=raw_start + 3,
+            quoted_text="EUR",
+            status="verified",
+        ),
+    )
+    assert raw_rec.is_valid_slice is True
+    assert raw_rec.line_start == 2
+    outcome, valid_span, right_ev, abst, _ = grade_selector_case(
+        "answered", (raw_rec,), g04, submitted_text=c04.raw_text
+    )
+    assert (outcome, valid_span, right_ev, abst) == ("correct_evidence", True, True, False)
+
+    # 2. Filtered stdout atomic span '"EUR"' on line 2 -> PASS
+    fres = apply_standin_filter(c04.raw_text, c04.tool_kind)
+    f_start = fres.filtered_text.index('"EUR"')
+    f_rec = verify_receipt(
+        fres.filtered_text,
+        fres.filtered_digest,
+        EvidenceReceipt(
+            source_id=c04.source_id,
+            repo=c04.repo,
+            commit=c04.commit,
+            path=c04.path,
+            submitted_stage="filtered_stdout",
+            submitted_text_digest=fres.filtered_digest,
+            char_start=f_start,
+            char_end=f_start + 5,
+            quoted_text='"EUR"',
+            status="verified",
+        ),
+    )
+    assert f_rec.is_valid_slice is True
+    assert f_rec.line_start == 2
+    f_outcome, f_valid, f_right, f_abst, _ = grade_selector_case(
+        "answered", (f_rec,), g04, submitted_text=fres.filtered_text
+    )
+    assert (f_outcome, f_valid, f_right, f_abst) == ("correct_evidence", True, True, False)
+
+    # 3. Verified surrounding evidence span passes even without submitted_text line fallback
+    ev_quote = 'INVOICE_CURRENCY_FALLBACK = "EUR"'
+    ev_start = c04.raw_text.index(ev_quote)
+    ev_rec = verify_receipt(
+        c04.raw_text,
+        c04.sha256_digest,
+        EvidenceReceipt(
+            source_id=c04.source_id,
+            repo=c04.repo,
+            commit=c04.commit,
+            path=c04.path,
+            submitted_stage="raw_stdout",
+            submitted_text_digest=c04.sha256_digest,
+            char_start=ev_start,
+            char_end=ev_start + len(ev_quote),
+            quoted_text=ev_quote,
+            status="verified",
+        ),
+    )
+    ev_outcome, ev_valid, ev_right, _, _ = grade_selector_case(
+        "answered", (raw_rec,), g04, evidence_receipts=(ev_rec,)
+    )
+    assert (ev_outcome, ev_valid, ev_right) == ("correct_evidence", True, True)
+
+    # 4. Wrong line (header line 1) on c04 -> FAIL (wrong_evidence_valid_span)
+    hdr_quote = "INVOICE_CURRENCY_FALLBACK"
+    hdr_start = c04.raw_text.index(hdr_quote)
+    hdr_rec = verify_receipt(
+        c04.raw_text,
+        c04.sha256_digest,
+        EvidenceReceipt(
+            source_id=c04.source_id,
+            repo=c04.repo,
+            commit=c04.commit,
+            path=c04.path,
+            submitted_stage="raw_stdout",
+            submitted_text_digest=c04.sha256_digest,
+            char_start=hdr_start,
+            char_end=hdr_start + len(hdr_quote),
+            quoted_text=hdr_quote,
+            status="verified",
+        ),
+    )
+    assert hdr_rec.line_start == 1
+    hdr_outcome, hdr_valid, hdr_right, _, _ = grade_selector_case(
+        "answered", (hdr_rec,), g04, submitted_text=c04.raw_text
+    )
+    assert (hdr_outcome, hdr_valid, hdr_right) == ("wrong_evidence_valid_span", True, False)
+
+    # 5. c06 over-filtered abstention remains a miss (false_abstention)
+    c06_outcome, c06_valid, c06_right, c06_abst, _ = grade_selector_case(
+        "abstained", (), gold["c06_pytest_warning_overfiltered"]
+    )
+    assert (c06_outcome, c06_valid, c06_right, c06_abst) == ("false_abstention", None, False, True)

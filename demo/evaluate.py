@@ -50,10 +50,44 @@ def grade_non_selector_case(
     return ("missing_evidence_in_raw", None, False, False, None)
 
 
+def _matches_acceptable_line_spans(
+    receipts: tuple[EvidenceReceipt, ...],
+    gold: dict[str, Any],
+    submitted_text: str | None,
+    forbidden: list[str],
+) -> bool:
+    rules = gold.get("acceptable_line_spans") or []
+    if not rules or submitted_text is None:
+        return False
+
+    lines = submitted_text.split("\n")
+    for rule in rules:
+        line_contains = str(rule.get("line_contains", ""))
+        rule_required = [str(s) for s in rule.get("required_substrings", [])]
+        if not line_contains or not rule_required:
+            continue
+        for r in receipts:
+            if not r.is_valid_slice or r.line_start is None or r.line_end is None:
+                continue
+            if r.line_start < 1 or r.line_end > len(lines) or r.line_start > r.line_end:
+                continue
+            covered_lines = "\n".join(lines[r.line_start - 1 : r.line_end])
+            if line_contains not in covered_lines:
+                continue
+            if any(bad in covered_lines for bad in forbidden):
+                continue
+            if all(req in r.quoted_text for req in rule_required):
+                return True
+    return False
+
+
 def grade_selector_case(
     selector_status: str,
     receipts: tuple[EvidenceReceipt, ...],
     gold: dict[str, Any],
+    *,
+    evidence_receipts: tuple[EvidenceReceipt, ...] = (),
+    submitted_text: str | None = None,
 ) -> tuple[str, bool | None, bool | None, bool, bool | None]:
     """Grade `plain_selector` or `filter_selector` separating valid_span, right_evidence, and abstention.
 
@@ -85,10 +119,25 @@ def grade_selector_case(
     combined_quotes = "\n".join(r.quoted_text for r in receipts)
     required = gold.get("required_substrings", [])
     forbidden = gold.get("forbidden_substrings", [])
-    has_all = all(req in combined_quotes for req in required)
     has_forbidden = any(bad in combined_quotes for bad in forbidden)
+    if has_forbidden:
+        return ("wrong_evidence_valid_span", True, False, False, None)
 
-    if has_all and not has_forbidden:
+    has_all = all(req in combined_quotes for req in required)
+    if not has_all and evidence_receipts:
+        clean_evidence_quotes = [
+            ev.quoted_text
+            for ev in evidence_receipts
+            if ev.is_valid_slice and not any(bad in ev.quoted_text for bad in forbidden)
+        ]
+        if clean_evidence_quotes:
+            combined_with_ev = "\n".join([combined_quotes, *clean_evidence_quotes])
+            has_all = all(req in combined_with_ev for req in required)
+
+    if not has_all:
+        has_all = _matches_acceptable_line_spans(receipts, gold, submitted_text, forbidden)
+
+    if has_all:
         return ("correct_evidence", True, True, False, None)
     return ("wrong_evidence_valid_span", True, False, False, None)
 

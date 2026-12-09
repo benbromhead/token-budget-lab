@@ -1,6 +1,7 @@
 import manifestJson from '../../../fixtures/manifest.json';
 import goldLabelsJson from '../../../fixtures/gold_labels.json';
 import replayJson from '../../../fixtures/synthetic_selector_replay.json';
+import liveReportJson from '../../../examples/live_osp_gen1_report.json';
 
 import gitDirtyRaw from '../../../fixtures/transcripts/git_status_dirty.txt?raw';
 import gitNoMigrationsRaw from '../../../fixtures/transcripts/git_status_no_migrations.txt?raw';
@@ -106,6 +107,9 @@ export function loadTranscriptCases(): TranscriptCase[] {
 export function loadGoldLabels(): Record<string, GoldLabel> {
   return goldLabelsJson.labels as Record<string, GoldLabel>;
 }
+
+export const LIVE_RUN_DATE = '2026-12-09';
+export const LIVE_REPORT = liveReportJson;
 
 export function loadSelectorReplay(): Record<'plain_selector' | 'filter_selector', Record<string, RawSelectorReplayEntry>> {
   return replayJson.arms as Record<'plain_selector' | 'filter_selector', Record<string, RawSelectorReplayEntry>>;

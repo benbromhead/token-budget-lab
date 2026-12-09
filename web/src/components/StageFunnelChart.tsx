@@ -210,8 +210,19 @@ export const StageFunnelChart: React.FC<StageFunnelChartProps> = ({ armSummaries
         <Info className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
         <span>
           <strong className="font-semibold text-slate-800">Chars ≠ provider tokens:</strong>{' '}
-          Selector input chars are accounted separately from downstream chars. Live provider tokens &amp; cost are{' '}
-          <code className="font-mono font-semibold text-slate-800">null</code> (live not run).
+          Selector input chars are accounted separately from downstream chars.{' '}
+          {armSummaries.some((s) => s.sum_selector_tokens !== null) ? (
+            <>
+              Live <code className="font-mono font-semibold text-emerald-800">osp-gen1</code>{' '}
+              selector tokens &amp; USD cost are shown per arm above; main-model tokens remain{' '}
+              <code className="font-mono font-semibold text-slate-800">null</code>.
+            </>
+          ) : (
+            <>
+              Live provider tokens &amp; cost are{' '}
+              <code className="font-mono font-semibold text-slate-800">null</code> (live not run).
+            </>
+          )}
         </span>
       </div>
     </section>

@@ -5,17 +5,42 @@ import {
   Layers,
   ShieldAlert,
 } from 'lucide-react';
-import { buildExperimentDataset } from './lib/engine';
-import { FIXTURE_META } from './data/fixtures';
+import { buildExperimentDataset, buildLiveExperimentDataset } from './lib/engine';
+import { FIXTURE_META, LIVE_RUN_DATE } from './data/fixtures';
 import { STANDIN_FILTER_VERSION } from './lib/outputFilter';
-import type { CaseBundle } from './types';
+import type { CaseBundle, DatasetMode } from './types';
 import { StageFunnelChart } from './components/StageFunnelChart';
 import { OutcomeMatrix } from './components/OutcomeMatrix';
 import { TranscriptDiffViewer } from './components/TranscriptDiffViewer';
 import { FilterPlayground } from './components/FilterPlayground';
 
 export const App: React.FC = () => {
-  const dataset = useMemo(() => buildExperimentDataset(), []);
+  const [datasetMode, setDatasetMode] = useState<DatasetMode>('live');
+  const isLive = datasetMode === 'live';
+
+  const dataset = useMemo(
+    () => (isLive ? buildLiveExperimentDataset() : buildExperimentDataset()),
+    [isLive],
+  );
+
+  const liveStats = useMemo(() => {
+    const selRows = dataset.rows.filter(
+      (r) => r.arm === 'plain_selector' || r.arm === 'filter_selector',
+    );
+    const totalTokens = selRows.reduce((acc, r) => acc + (r.selector_tokens ?? 0), 0);
+    const totalCost = selRows.reduce((acc, r) => acc + (r.measured_cost ?? 0), 0);
+    const provVals = selRows
+      .map((r) => r.provider_latency_ms)
+      .filter((v): v is number => v !== null);
+    const e2eVals = selRows
+      .map((r) => r.end_to_end_ms)
+      .filter((v): v is number => v !== null);
+    const avgProvMs =
+      provVals.length > 0 ? provVals.reduce((a, b) => a + b, 0) / provVals.length : null;
+    const avgE2eMs =
+      e2eVals.length > 0 ? e2eVals.reduce((a, b) => a + b, 0) / e2eVals.length : null;
+    return { totalTokens, totalCost, avgProvMs, avgE2eMs };
+  }, [dataset]);
 
   // Default to c06_pytest_warning_overfiltered to spotlight lossy filtering + valid_slice != right_evidence
   const [selectedCaseId, setSelectedCaseId] = useState<string>('c06_pytest_warning_overfiltered');
@@ -61,16 +86,64 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Dataset Toggle: Live osp-gen1 (default) | Synthetic Fixture */}
             <div
-              className="inline-flex items-center gap-2 rounded-full border border-amber-300/90 bg-amber-50 px-3 py-1 text-[11px] font-bold tracking-wide text-amber-950 shadow-[0_1px_1px_rgba(180,83,9,0.08)]"
-              role="status"
+              role="group"
+              aria-label="Dataset mode"
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-[11.5px] font-medium"
             >
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-              <span>SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN</span>
+              <button
+                type="button"
+                onClick={() => setDatasetMode('live')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  isLive
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Live osp-gen1 ({LIVE_RUN_DATE})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDatasetMode('fixture')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  !isLive
+                    ? 'bg-amber-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Synthetic Fixture
+              </button>
             </div>
-            <span className="hidden xl:inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600">
-              tokens/cost: null · no savings claim
-            </span>
+
+            {isLive ? (
+              <>
+                <div
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-300/90 bg-emerald-50 px-3 py-1 text-[11px] font-bold tracking-wide text-emerald-950 shadow-[0_1px_1px_rgba(4,120,87,0.08)]"
+                  role="status"
+                >
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <span>LIVE RUN · osp-gen1 · {LIVE_RUN_DATE}</span>
+                </div>
+                <span className="hidden xl:inline-flex items-center rounded-full border border-emerald-200 bg-white px-2.5 py-1 font-mono text-[11px] text-emerald-800">
+                  {liveStats.totalTokens.toLocaleString()} tok · ${liveStats.totalCost.toFixed(6)} ·{' '}
+                  {liveStats.avgProvMs?.toFixed(1)}ms prov
+                </span>
+              </>
+            ) : (
+              <>
+                <div
+                  className="inline-flex items-center gap-2 rounded-full border border-amber-300/90 bg-amber-50 px-3 py-1 text-[11px] font-bold tracking-wide text-amber-950 shadow-[0_1px_1px_rgba(180,83,9,0.08)]"
+                  role="status"
+                >
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  <span>SYNTHETIC FIXTURE REPLAY · LIVE NOT RUN</span>
+                </div>
+                <span className="hidden xl:inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600">
+                  tokens/cost: null · no savings claim
+                </span>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -83,7 +156,9 @@ export const App: React.FC = () => {
         >
           {dataset.orderedArmSummaries.map((arm) => {
             const hasLoss =
-              arm.overfiltered_loss_count > 0 || arm.wrong_evidence_valid_span_count > 0;
+              arm.overfiltered_loss_count > 0 ||
+              arm.wrong_evidence_valid_span_count > 0 ||
+              arm.false_abstention_count > 0;
             return (
               <div
                 key={arm.arm}
@@ -130,7 +205,11 @@ export const App: React.FC = () => {
                   <span>
                     {arm.filter_label} · {arm.uses_selector ? 'sel: yes' : 'sel: no'}
                   </span>
-                  <span>tok/cost: null</span>
+                  <span className={arm.sum_selector_tokens !== null ? 'text-emerald-700 font-semibold' : ''}>
+                    {arm.sum_selector_tokens !== null
+                      ? `${arm.sum_selector_tokens.toLocaleString()} tok · $${(arm.sum_measured_cost_usd ?? 0).toFixed(6)}`
+                      : 'tok/cost: null'}
+                  </span>
                 </div>
               </div>
             );
@@ -170,20 +249,48 @@ export const App: React.FC = () => {
         {/* Honest Provenance Footer */}
         <footer className="rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-[11.5px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0" />
-            <span>
-              <strong className="font-semibold text-slate-700">Offline Synthetic Fixture Replay:</strong>{' '}
-              Bundled from <code className="font-mono text-slate-700">{FIXTURE_META.fixture_id}</code>{' '}
-              (CC0 1.0) using explicit stand-in filter{' '}
-              <code className="font-mono text-slate-700">{STANDIN_FILTER_VERSION}</code>. Live API was{' '}
-              <strong>not run</strong>; no token-savings claim is made.
-            </span>
+            <ShieldAlert
+              className={`h-4 w-4 shrink-0 ${isLive ? 'text-emerald-600' : 'text-amber-600'}`}
+            />
+            {isLive ? (
+              <span>
+                <strong className="font-semibold text-emerald-800">
+                  Archived Live Selector Run ({LIVE_RUN_DATE}):
+                </strong>{' '}
+                12 live <code className="font-mono text-slate-700">osp-gen1</code> selector calls
+                paired with stand-in filter{' '}
+                <code className="font-mono text-slate-700">{STANDIN_FILTER_VERSION}</code>. Main
+                coding-agent LLM tokens remain <strong>null</strong> (not run).
+              </span>
+            ) : (
+              <span>
+                <strong className="font-semibold text-slate-700">Offline Synthetic Fixture Replay:</strong>{' '}
+                Bundled from <code className="font-mono text-slate-700">{FIXTURE_META.fixture_id}</code>{' '}
+                (CC0 1.0) using explicit stand-in filter{' '}
+                <code className="font-mono text-slate-700">{STANDIN_FILTER_VERSION}</code>. Live API was{' '}
+                <strong>not run</strong>; no token-savings claim is made.
+              </span>
+            )}
           </div>
           <div className="font-mono text-[11px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>model: null</span>
-            <span>selector_tokens: null</span>
-            <span>measured_cost: N/A</span>
-            <span>static bundle · 0 CDN</span>
+            {isLive ? (
+              <>
+                <span>model: osp-gen1</span>
+                <span>selector_tokens: {liveStats.totalTokens.toLocaleString()}</span>
+                <span>measured_cost: ${liveStats.totalCost.toFixed(6)}</span>
+                <span>
+                  avg: {liveStats.avgProvMs?.toFixed(1)}ms prov /{' '}
+                  {liveStats.avgE2eMs ? (liveStats.avgE2eMs / 1000).toFixed(2) : '—'}s e2e
+                </span>
+              </>
+            ) : (
+              <>
+                <span>model: null</span>
+                <span>selector_tokens: null</span>
+                <span>measured_cost: N/A</span>
+                <span>static bundle · 0 CDN</span>
+              </>
+            )}
           </div>
         </footer>
       </main>

@@ -1,4 +1,5 @@
 export type ArmId = 'plain_none' | 'filter_none' | 'plain_selector' | 'filter_selector';
+export type DatasetMode = 'live' | 'fixture';
 
 export type ToolKind = 'git_status' | 'rg_search' | 'pytest';
 
@@ -66,7 +67,7 @@ export interface EvidenceReceipt {
 export interface StageAccountingRow {
   case_id: string;
   arm: ArmId;
-  mode: 'fixture';
+  mode: string;
   model: string | null;
   version: string;
   outcome: string;

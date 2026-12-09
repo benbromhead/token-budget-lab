@@ -251,7 +251,23 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           <span className="text-amber-900">
             filter_sel down: <strong>{filterSel.downstream_context_chars} ch</strong>
           </span>
-          <span className="ml-auto text-slate-500">provider tokens/cost: null</span>
+          <span className="ml-auto text-slate-500">
+            {plainSel.selector_tokens !== null || filterSel.selector_tokens !== null ? (
+              <>
+                selector tok:{' '}
+                <strong className="text-emerald-800">
+                  {plainSel.selector_tokens ?? '—'} / {filterSel.selector_tokens ?? '—'}
+                </strong>{' '}
+                (cost:{' '}
+                <strong className="text-emerald-800">
+                  ${((plainSel.measured_cost ?? 0) + (filterSel.measured_cost ?? 0)).toFixed(6)}
+                </strong>
+                )
+              </>
+            ) : (
+              'provider tokens/cost: null'
+            )}
+          </span>
         </div>
 
         {filterNone.outcome === 'overfiltered_evidence_lost' && (
@@ -263,11 +279,22 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
               stripped the pytest <code className="font-mono">warnings summary</code> block.{' '}
               <code className="font-mono font-semibold">filter_none</code> suffers{' '}
               <code className="font-mono font-semibold">overfiltered_evidence_lost</code>, and{' '}
-              <code className="font-mono font-semibold">filter_selector</code> cites{' '}
-              <code className="font-mono">&quot;8 passed, 1 warning in 0.19s&quot;</code> (
-              <code className="font-mono">valid_span=True</code>,{' '}
-              <code className="font-mono font-semibold">right_evidence=False</code> →{' '}
-              <code className="font-mono font-semibold">wrong_evidence_valid_span</code>).
+              {filterSel.outcome === 'false_abstention' ? (
+                <>
+                  <code className="font-mono font-semibold">filter_selector</code> honestly abstains
+                  because the warning was stripped upstream (
+                  <code className="font-mono font-semibold">false_abstention</code>,{' '}
+                  <code className="font-mono">right_evidence=False</code>).
+                </>
+              ) : (
+                <>
+                  <code className="font-mono font-semibold">filter_selector</code> cites{' '}
+                  <code className="font-mono">&quot;8 passed, 1 warning in 0.19s&quot;</code> (
+                  <code className="font-mono">valid_span=True</code>,{' '}
+                  <code className="font-mono font-semibold">right_evidence=False</code> →{' '}
+                  <code className="font-mono font-semibold">wrong_evidence_valid_span</code>).
+                </>
+              )}
             </div>
           </div>
         )}

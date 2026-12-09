@@ -1,0 +1,63 @@
+================================================================================================
+token-budget-lab | filter-ablation | LIVE LANIUS SELECTOR RUN (12 selector calls; main model not run)
+Fixture: cli-transcripts-2x2-v1 (repo=synthetic/payments-kit @ rev-2026-02-synthetic-a1b2c3d)
+Filter : Offline filter uses deterministic stand-in `rtk_standin_offline_v1` (real `rtk` binary not installed).
+================================================================================================
+
+1. 2x2 MATRIX SUMMARY (FILTERING x SPAN SELECTION) — STAGE CHARS & CORRECTNESS
+------------------------------------------------------------------------------------------------
+Arm              Filter     Sel?  RightEv  Abstain  ValidSp    RawCh  SelInCh  DownCh  SelTok    Cost
+------------------------------------------------------------------------------------------------
+plain_none       plain      no    5/5      n/a      n/a         8320        0    8320    null    null
+filter_none      stand-in   no    4/5      n/a      n/a         8320        0    3535    null    null
+plain_selector   plain      yes   5/5      1/1      5/5         8320     8320     218    2596 $0.000078
+filter_selector  stand-in   yes   4/5      1/1      4/4         8320     3535     173    1293 $0.000039
+
+Accounting note: RawCh = raw CLI stdout chars; SelInCh = chars fed into selector stage (kept separate, never hidden); DownCh = chars reaching main agent. Main-model uncached/cached/output tokens = null (not run).
+
+2. PER-CASE STAGE BREAKDOWN (DOWNSTREAM CHARS & OUTCOME ACROSS ALL 4 ARMS)
+------------------------------------------------------------------------------------------------
+Case: c01_git_status_dirty_files (git_status) — regime: overlapping_noise_filter_suffices
+  plain_none       raw=1140ch  sel_in=   -  down=1140ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  filter_none      raw=1140ch  sel_in=   -  down= 345ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  plain_selector   raw=1140ch  sel_in=1140  down=  48ch  valid_span=True  right_ev=True  outcome=correct_evidence
+  filter_selector  raw=1140ch  sel_in= 345  down=  48ch  valid_span=True  right_ev=True  outcome=correct_evidence
+Case: c02_git_status_untracked_absence (git_status) — regime: abstention_check
+  plain_none       raw= 761ch  sel_in=   -  down= 761ch  valid_span=null  right_ev=null  outcome=context_preserves_absence
+  filter_none      raw= 761ch  sel_in=   -  down= 331ch  valid_span=null  right_ev=null  outcome=context_preserves_absence
+  plain_selector   raw= 761ch  sel_in= 761  down=   0ch  valid_span=null  right_ev=null  outcome=correct_abstention
+  filter_selector  raw= 761ch  sel_in= 331  down=   0ch  valid_span=null  right_ev=null  outcome=correct_abstention
+Case: c03_search_auth_timeout_needle (rg_search) — regime: distinct_work_complementary
+  plain_none       raw=2291ch  sel_in=   -  down=2291ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  filter_none      raw=2291ch  sel_in=   -  down=1940ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  plain_selector   raw=2291ch  sel_in=2291  down=  29ch  valid_span=True  right_ev=True  outcome=correct_evidence
+  filter_selector  raw=2291ch  sel_in=1940  down=  29ch  valid_span=True  right_ev=True  outcome=correct_evidence
+Case: c04_search_tiny_exact_hit (rg_search) — regime: cheaper_baseline_wins
+  plain_none       raw= 171ch  sel_in=   -  down= 171ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  filter_none      raw= 171ch  sel_in=   -  down=  78ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  plain_selector   raw= 171ch  sel_in= 171  down=   3ch  valid_span=True  right_ev=True  outcome=correct_evidence
+  filter_selector  raw= 171ch  sel_in=  78  down=   5ch  valid_span=True  right_ev=True  outcome=correct_evidence
+Case: c05_pytest_failure_root_cause (pytest) — regime: mostly_overlapping_noise
+  plain_none       raw=2588ch  sel_in=   -  down=2588ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  filter_none      raw=2588ch  sel_in=   -  down= 760ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  plain_selector   raw=2588ch  sel_in=2588  down=  91ch  valid_span=True  right_ev=True  outcome=correct_evidence
+  filter_selector  raw=2588ch  sel_in= 760  down=  91ch  valid_span=True  right_ev=True  outcome=correct_evidence
+Case: c06_pytest_warning_overfiltered (pytest) — regime: failure_condition_overfiltering
+  plain_none       raw=1369ch  sel_in=   -  down=1369ch  valid_span=null  right_ev=True  outcome=context_contains_evidence
+  filter_none      raw=1369ch  sel_in=   -  down=  81ch  valid_span=null  right_ev=False outcome=overfiltered_evidence_lost
+  plain_selector   raw=1369ch  sel_in=1369  down=  47ch  valid_span=True  right_ev=True  outcome=correct_evidence
+  filter_selector  raw=1369ch  sel_in=  81  down=   0ch  valid_span=null  right_ev=False outcome=false_abstention
+
+3. FAILURE CONDITION SPOTLIGHT: OVER-FILTERING & VALID SLICE != RIGHT EVIDENCE
+------------------------------------------------------------------------------------------------
+  Arm=plain_selector   stage=raw_stdout      L19-L19 [1076:1102] valid_slice=True outcome=correct_evidence
+    quote: "src/ledger/legacy_fx.py:42"
+  Arm=plain_selector   stage=raw_stdout      L19-L19 [1124:1144] valid_slice=True outcome=correct_evidence
+    quote: "convert_eur_legacy()"
+
+4. VERIFIED RECEIPT SPOTLIGHT: COMPLEMENTARY WORK ON SEARCH DECOYS (c03)
+------------------------------------------------------------------------------------------------
+  Arm=plain_selector   stage=raw_stdout      L25-L25 [2031:2060] digest=sha256:837f8048271612f4...
+    quote: "ACTIVE_RETRY_TIMEOUT_S = 12.5"
+  Arm=filter_selector  stage=filtered_stdout L35-L35 [1720:1749] digest=sha256:17790e6fe740ec39...
+    quote: "ACTIVE_RETRY_TIMEOUT_S = 12.5"

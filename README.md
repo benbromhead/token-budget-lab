@@ -2,7 +2,7 @@
 
 A replayable 2×2 experiment harness that measures whether CLI output filtering and evidence span selection remove different kinds of noise — or pay twice to remove the same boilerplate — with stage-by-stage character accounting and verified code-point receipts.
 
-**Live Demo:** [benbromhead.github.io/token-budget-lab/](https://benbromhead.github.io/token-budget-lab/) — interactive static web UI running the offline synthetic fixture replay in your browser (no backend, no live API calls).
+**Live Demo:** [benbromhead.github.io/token-budget-lab/](https://benbromhead.github.io/token-budget-lab/) — interactive static web UI displaying the archived live `osp-gen1` run (`2026-12-09`) by default, with a one-click toggle to the offline synthetic fixture replay.
 
 ## What it compares
 
@@ -51,6 +51,21 @@ python -m demo filter-ablation --mode live --max-calls 15
 ```
 
 Missing `LANIUS_API_KEY` exits non-zero rather than falling back to fixture mode.
+
+## Live `osp-gen1` Run (2026-12-09)
+
+Executed live against the Lanius API (`POST /v1/extract`, `model=osp-gen1`, `effort=auto`, `return_evidence=true`, 12 sequential selector calls across `plain_selector` and `filter_selector`; avg `65.2 ms` provider compute / `1.05 s` end-to-end; `3,889` total selector input tokens; `$0.000117` total billed cost; main coding-agent LLM not run). Full captured artifacts: [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) and [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json).
+
+| Arm | Filter | Selector | Right Evidence | Abstain | Valid Spans | Raw Chars | Sel-In Chars | Downstream Chars | Selector Tokens | Measured Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `plain_none` | plain | no | 5/5 | n/a | n/a | 8,320 | 0 | 8,320 | null | null |
+| `filter_none` | stand-in | no | 4/5 | n/a | n/a | 8,320 | 0 | 3,535 | null | null |
+| `plain_selector` | plain | yes | 5/5 | 1/1 | 5/5 | 8,320 | 8,320 | 218 | 2,596 | $0.000078 |
+| `filter_selector` | stand-in | yes | 4/5 | 1/1 | 4/4 | 8,320 | 3,535 | 173 | 1,293 | $0.000039 |
+
+**Honest misses & findings:**
+- `plain_selector` achieved `5/5` right evidence + `1/1` abstention with `218` downstream characters (`2,596` selector tokens, `$0.000078`).
+- `filter_selector` cut selector input tokens in half (`1,293` vs `2,596`, `$0.000039`), but honestly abstained (`false_abstention`) on `c06_pytest_warning_overfiltered` because the lossy upstream stand-in filter stripped the deprecation warning block before the selector ever saw it.
 
 ## Sample Output (Offline Synthetic Fixture Replay)
 

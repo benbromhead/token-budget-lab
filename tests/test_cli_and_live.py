@@ -75,6 +75,7 @@ def test_live_extract_validates_spans_billing_and_separates_errors_from_abstenti
         assert url == "https://api.lanius.ai/v1/extract"
         assert headers["Authorization"] == f"Bearer {secret}"
         req = json.loads(body.decode("utf-8"))
+        assert req["return_evidence"] is True
         assert req["sources"][0]["source_id"] == c03.source_id
         resp = {
             "request_id": "req_ok_1",
@@ -162,6 +163,98 @@ def test_live_extract_validates_spans_billing_and_separates_errors_from_abstenti
     )
     assert abst.status == "abstained"
     assert abst.receipts == ()
+
+    # 6. `status=empty` or `status=insufficient` with trailing low-confidence span -> abstained (not error)
+    for raw_status in ("empty", "insufficient"):
+        def fake_empty_with_span(
+            url: str,
+            headers: dict[str, str],
+            body: bytes,
+            timeout: float,
+            _st: str = raw_status,
+        ) -> tuple[int, bytes]:
+            return 200, json.dumps(
+                {
+                    "request_id": f"req_{_st}_trailing",
+                    "model": "osp-gen1",
+                    "status": _st,
+                    "spans": [
+                        {
+                            "source_id": c03.source_id,
+                            "start": start,
+                            "end": end,
+                            "text": quote,
+                            "score": 0.08,
+                        }
+                    ],
+                }
+            ).encode("utf-8")
+
+        abst_trailing = extract_live_span(
+            c03, c03.raw_text, "raw_stdout", api_key=secret, http_post=fake_empty_with_span
+        )
+        assert abst_trailing.status == "abstained"
+        assert abst_trailing.receipts == ()
+        assert abst_trailing.evidence_receipts == ()
+        assert abst_trailing.error_detail is None
+        assert abst_trailing.api_status == raw_status
+        assert abst_trailing.diagnostics_note is not None
+        assert f"api_status={raw_status}" in abst_trailing.diagnostics_note
+        assert "ignored 1 low-confidence span" in abst_trailing.diagnostics_note
+
+    # 7. `return_evidence=true`: parses & code-point-validates both `spans` and `evidence` (dropping invalid evidence)
+    c04 = next(c for c in cases if c.case_id == "c04_search_tiny_exact_hit")
+    eur_start = c04.raw_text.index("EUR")
+    eur_end = eur_start + len("EUR")
+    ev_line = 'src/billing/defaults.py:7:INVOICE_CURRENCY_FALLBACK = "EUR"  # € default'
+    ev_start = c04.raw_text.index(ev_line)
+    ev_end = ev_start + len(ev_line)
+
+    def fake_with_evidence(
+        url: str, headers: dict[str, str], body: bytes, timeout: float
+    ) -> tuple[int, bytes]:
+        req = json.loads(body.decode("utf-8"))
+        assert req["return_evidence"] is True
+        return 200, json.dumps(
+            {
+                "request_id": "req_c04_ev",
+                "model": "osp-gen1",
+                "status": "answered",
+                "spans": [
+                    {
+                        "source_id": c04.source_id,
+                        "start": eur_start,
+                        "end": eur_end,
+                        "text": "EUR",
+                    }
+                ],
+                "evidence": [
+                    {
+                        "source_id": c04.source_id,
+                        "start": ev_start,
+                        "end": ev_end,
+                        "text": ev_line,
+                    },
+                    {
+                        "source_id": c04.source_id,
+                        "start": 0,
+                        "end": 4,
+                        "text": "NOPE",
+                    },
+                ],
+            }
+        ).encode("utf-8")
+
+    ev_out = extract_live_span(
+        c04, c04.raw_text, "raw_stdout", api_key=secret, http_post=fake_with_evidence
+    )
+    assert ev_out.status == "answered"
+    assert len(ev_out.receipts) == 1
+    assert ev_out.receipts[0].quoted_text == "EUR"
+    assert len(ev_out.evidence_receipts) == 1
+    assert ev_out.evidence_receipts[0].is_valid_slice is True
+    assert ev_out.evidence_receipts[0].quoted_text == ev_line
+    assert ev_out.diagnostics_note is not None and "dropped 1 invalid evidence span" in ev_out.diagnostics_note
 
 
 def test_live_extract_redacts_echoed_api_key_in_http_error() -> None:

@@ -75,13 +75,14 @@ export const App: React.FC = () => {
                 </h1>
                 <span className="hidden sm:inline-block text-slate-300">/</span>
                 <span className="hidden sm:inline-block text-xs font-medium text-slate-600">
-                  2×2 Stage-Accounting &amp; Output-Filter Workbench
+                  Trimming Noisy CLI Output for AI Coding Assistants
                 </span>
               </div>
               <p className="text-[11.5px] text-slate-500">
-                6 CLI transcripts × 4 arms = 24 rows · stand-in:{' '}
-                <code className="font-mono text-slate-700">{STANDIN_FILTER_VERSION}</code> (real{' '}
-                <code className="font-mono text-slate-700">rtk</code> not installed)
+                Testing log filtering + <code className="font-mono text-slate-700">osp-gen1</code> extraction across{' '}
+                <code className="font-mono text-slate-700">git status</code>,{' '}
+                <code className="font-mono text-slate-700">rg</code>, and{' '}
+                <code className="font-mono text-slate-700">pytest</code> without losing warnings
               </p>
             </div>
           </div>
@@ -191,7 +192,7 @@ export const App: React.FC = () => {
                 <div className="mt-2 flex items-baseline justify-between gap-2">
                   <div>
                     <div className="text-[10px] uppercase tracking-wider text-slate-500">
-                      Downstream Chars
+                      Final Context Chars
                     </div>
                     <div className="font-mono text-lg font-bold text-slate-950 tabular-nums">
                       {arm.sum_downstream_context_chars.toLocaleString()}{' '}
@@ -200,13 +201,13 @@ export const App: React.FC = () => {
                   </div>
                   <div className="text-right font-mono text-[11px] text-slate-600 tabular-nums">
                     <div>raw: {arm.sum_raw_stdout_chars.toLocaleString()}</div>
-                    <div>sel_in: {arm.sum_selector_input_chars.toLocaleString()}</div>
+                    <div>to osp: {arm.sum_selector_input_chars.toLocaleString()}</div>
                   </div>
                 </div>
 
                 <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[10.5px] text-slate-500 font-mono whitespace-nowrap">
                   <span>
-                    {arm.filter_label} · {arm.uses_selector ? 'sel: yes' : 'sel: no'}
+                    {arm.filter_label} · {arm.uses_selector ? 'osp-gen1: yes' : 'osp-gen1: no'}
                   </span>
                   <span className={arm.sum_selector_tokens !== null ? 'text-emerald-700 font-semibold' : ''}>
                     {arm.sum_selector_tokens !== null
@@ -258,10 +259,10 @@ export const App: React.FC = () => {
             {isLive ? (
               <span>
                 <strong className="font-semibold text-emerald-800">
-                  Archived Live Selector Run ({LIVE_RUN_DATE}):
+                  Archived Live Run ({LIVE_RUN_DATE}):
                 </strong>{' '}
-                12 live <code className="font-mono text-slate-700">osp-gen1</code> selector calls
-                paired with stand-in filter{' '}
+                12 live <code className="font-mono text-slate-700">osp-gen1</code> extraction calls
+                paired with stand-in log filter{' '}
                 <code className="font-mono text-slate-700">{STANDIN_FILTER_VERSION}</code>. Main
                 coding-agent LLM tokens remain <strong>null</strong> (not run).
               </span>

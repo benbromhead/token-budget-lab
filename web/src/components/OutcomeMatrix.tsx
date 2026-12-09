@@ -23,7 +23,7 @@ function renderCellStatus(row: StageAccountingRow) {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 whitespace-nowrap">
         <AlertTriangle className="h-3 w-3 shrink-0" />
-        <span>VALID≠RIGHT</span>
+        <span>WRONG LINE</span>
       </span>
     );
   }
@@ -31,7 +31,7 @@ function renderCellStatus(row: StageAccountingRow) {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800 whitespace-nowrap">
         <XCircle className="h-3 w-3 shrink-0" />
-        <span>FALSE ABST</span>
+        <span>MISSED</span>
       </span>
     );
   }
@@ -39,7 +39,7 @@ function renderCellStatus(row: StageAccountingRow) {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-600/20 whitespace-nowrap">
         <MinusCircle className="h-3 w-3 shrink-0" />
-        <span>ABSTAINED</span>
+        <span>NOT FOUND</span>
       </span>
     );
   }
@@ -54,7 +54,7 @@ function renderCellStatus(row: StageAccountingRow) {
     return (
       <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/20 whitespace-nowrap">
         <CheckCircle2 className="h-3 w-3 shrink-0" />
-        <span>VERIFIED</span>
+        <span>FOUND</span>
       </span>
     );
   }
@@ -83,10 +83,11 @@ export const OutcomeMatrix: React.FC<OutcomeMatrixProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/60 px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-            2×2 Per-Case Outcome Matrix (24 Stage-Accounted Rows)
+            CLI Run Outcomes (6 Runs × 4 Strategies)
           </h2>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            Click any transcript row to inspect raw vs stand-in filtered diff &amp; verified code-point receipts below.
+            Click any CLI transcript to compare raw vs filtered logs and inspect which lines{' '}
+            <code className="font-mono">osp-gen1</code> extracted below.
           </p>
         </div>
         <span className="font-mono text-[11px] rounded-md bg-slate-200/70 px-2 py-0.5 font-medium text-slate-700">

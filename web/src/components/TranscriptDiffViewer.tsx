@@ -1,15 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   AlertOctagon,
   ArrowRight,
   CheckCircle2,
   FlaskConical,
-  ShieldCheck,
   Terminal,
 } from 'lucide-react';
 import type { CaseBundle, EvidenceReceipt } from '../types';
 import { REGIME_LABELS } from '../data/fixtures';
-import { sha256AsyncDigest } from '../lib/sha256';
 
 interface TranscriptDiffViewerProps {
   cases: CaseBundle[];
@@ -101,11 +99,6 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
   const filterSel = armRows.filter_selector;
   const filterNone = armRows.filter_none;
 
-  const [digestsVerified, setDigestsVerified] = useState<{
-    rawOk: boolean;
-    filteredOk: boolean;
-    engine: string;
-  } | null>(null);
   const rawScrollRef = useRef<HTMLDivElement | null>(null);
   const filteredScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -121,25 +114,6 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
       }
     }
   }, [transcript.case_id]);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      sha256AsyncDigest(transcript.raw_text),
-      sha256AsyncDigest(filterResult.filtered_text),
-    ]).then(([rawRes, filtRes]) => {
-      if (active) {
-        setDigestsVerified({
-          rawOk: rawRes.digest === transcript.sha256_digest,
-          filteredOk: filtRes.digest === filterResult.filtered_digest,
-          engine: rawRes.engine,
-        });
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [transcript, filterResult]);
 
   const rawLines = useMemo(
     () =>
@@ -175,7 +149,7 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           <div className="flex items-center gap-1.5 mr-1">
             <Terminal className="h-4 w-4 text-slate-700" />
             <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-              Raw vs Stand-In Filtered Transcript Diff
+              Raw vs Filtered CLI Output
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -234,27 +208,25 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] font-mono">
           <span className="text-slate-700">
-            raw_stdout: <strong>{filterResult.raw_chars.toLocaleString()} ch</strong> (
-            {filterResult.raw_bytes.toLocaleString()} B)
+            raw output: <strong>{filterResult.raw_chars.toLocaleString()} ch</strong>
           </span>
           <ArrowRight className="h-3 w-3 text-slate-400" />
           <span className="text-slate-700">
-            filtered_stdout (stand-in):{' '}
+            filtered output:{' '}
             <strong>{filterResult.filtered_chars.toLocaleString()} ch</strong> (
-            {filterResult.filtered_bytes.toLocaleString()} B,{' '}
             <span className="text-indigo-700 font-semibold">-{filterReductionPct}%</span>)
           </span>
           <ArrowRight className="h-3 w-3 text-slate-400" />
           <span className="text-emerald-800">
-            plain_sel down: <strong>{plainSel.downstream_context_chars} ch</strong>
+            plain_sel final: <strong>{plainSel.downstream_context_chars} ch</strong>
           </span>
           <span className="text-amber-900">
-            filter_sel down: <strong>{filterSel.downstream_context_chars} ch</strong>
+            filter_sel final: <strong>{filterSel.downstream_context_chars} ch</strong>
           </span>
           <span className="ml-auto text-slate-500">
             {plainSel.selector_tokens !== null || filterSel.selector_tokens !== null ? (
               <>
-                selector tok:{' '}
+                osp-gen1 tok:{' '}
                 <strong className="text-emerald-800">
                   {plainSel.selector_tokens ?? '—'} / {filterSel.selector_tokens ?? '—'}
                 </strong>{' '}
@@ -274,25 +246,19 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
           <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-2 text-xs text-rose-900">
             <AlertOctagon className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" />
             <div>
-              <strong className="font-semibold">Failure Condition Spotlight (Over-Filtering):</strong>{' '}
-              Stand-in filter <code className="font-mono font-semibold">rtk_standin_offline_v1</code>{' '}
-              stripped the pytest <code className="font-mono">warnings summary</code> block.{' '}
-              <code className="font-mono font-semibold">filter_none</code> suffers{' '}
-              <code className="font-mono font-semibold">overfiltered_evidence_lost</code>, and{' '}
+              <strong className="font-semibold">Why Aggressive Log Filtering Fails Here:</strong>{' '}
+              The stand-in log filter (<code className="font-mono font-semibold">rtk_standin_offline_v1</code>)
+              stripped pytest&apos;s <code className="font-mono">warnings summary</code> block, deleting the deprecation warning you asked about.{' '}
               {filterSel.outcome === 'false_abstention' ? (
                 <>
-                  <code className="font-mono font-semibold">filter_selector</code> honestly abstains
-                  because the warning was stripped upstream (
-                  <code className="font-mono font-semibold">false_abstention</code>,{' '}
-                  <code className="font-mono">right_evidence=False</code>).
+                  Because the warning is already gone, <code className="font-mono font-semibold">filter_selector</code>{' '}
+                  honestly abstains instead of guessing — while <code className="font-mono font-semibold">plain_selector</code>{' '}
+                  still extracts the exact warning directly from raw output.
                 </>
               ) : (
                 <>
-                  <code className="font-mono font-semibold">filter_selector</code> cites{' '}
-                  <code className="font-mono">&quot;8 passed, 1 warning in 0.19s&quot;</code> (
-                  <code className="font-mono">valid_span=True</code>,{' '}
-                  <code className="font-mono font-semibold">right_evidence=False</code> →{' '}
-                  <code className="font-mono font-semibold">wrong_evidence_valid_span</code>).
+                  Because the warning is gone, <code className="font-mono font-semibold">filter_selector</code>{' '}
+                  only sees <code className="font-mono">&quot;8 passed, 1 warning in 0.19s&quot;</code> — a real line from the log, but missing the actual deprecated function name.
                 </>
               )}
             </div>
@@ -306,8 +272,8 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
         <div className="flex flex-col min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50 px-3.5 py-2 text-[11px]">
             <div className="flex items-center gap-2">
-              <span className="font-mono font-semibold text-slate-800">
-                stage: raw_stdout
+              <span className="font-semibold text-slate-800">
+                Raw CLI output
               </span>
               <span className="text-slate-500">({filterResult.raw_line_count} lines)</span>
             </div>
@@ -316,22 +282,14 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
                 <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
                   <CheckCircle2 className="h-3 w-3" />
                   <span>
-                    L{plainSel.receipts[0].line_start} [{plainSel.receipts[0].char_start}:
-                    {plainSel.receipts[0].char_end}]
+                    Extracted · Line {plainSel.receipts[0].line_start}
                   </span>
                 </span>
               ) : (
                 <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-indigo-800">
-                  abstained (0 spans)
+                  not found (abstained)
                 </span>
               )}
-              <span
-                className="inline-flex items-center gap-0.5 font-mono text-[10px] text-emerald-700"
-                title={`Verified via ${digestsVerified?.engine ?? 'webcrypto'}: ${transcript.sha256_digest}`}
-              >
-                <ShieldCheck className="h-3 w-3" />
-                <span>{digestsVerified?.rawOk ? 'SHA-256 OK' : '…'}</span>
-              </span>
             </div>
           </div>
 
@@ -390,8 +348,8 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
         <div className="flex flex-col min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50 px-3.5 py-2 text-[11px]">
             <div className="flex items-center gap-2">
-              <span className="font-mono font-semibold text-slate-800">
-                stage: filtered_stdout
+              <span className="font-semibold text-slate-800">
+                Filtered CLI output
               </span>
               <span className="rounded bg-amber-100/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
                 rtk_standin_offline_v1
@@ -407,23 +365,15 @@ export const TranscriptDiffViewer: React.FC<TranscriptDiffViewerProps> = ({
                   }`}
                 >
                   <span>
-                    L{filterSel.receipts[0].line_start} [{filterSel.receipts[0].char_start}:
-                    {filterSel.receipts[0].char_end}]
-                    {filterSel.outcome === 'wrong_evidence_valid_span' ? ' · valid≠right' : ''}
+                    Extracted · Line {filterSel.receipts[0].line_start}
+                    {filterSel.outcome === 'wrong_evidence_valid_span' ? ' · wrong line' : ''}
                   </span>
                 </span>
               ) : (
                 <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-indigo-800">
-                  abstained (0 spans)
+                  not found (abstained)
                 </span>
               )}
-              <span
-                className="inline-flex items-center gap-0.5 font-mono text-[10px] text-emerald-700"
-                title={`Verified via ${digestsVerified?.engine ?? 'webcrypto'}: ${filterResult.filtered_digest}`}
-              >
-                <ShieldCheck className="h-3 w-3" />
-                <span>{digestsVerified?.filteredOk ? 'SHA-256 OK' : '…'}</span>
-              </span>
             </div>
           </div>
 

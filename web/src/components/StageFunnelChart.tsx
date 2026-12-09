@@ -49,12 +49,12 @@ export const StageFunnelChart: React.FC<StageFunnelChartProps> = ({ armSummaries
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-            Stage-by-Stage Char Footprint
+            Context Size Across Stages (Characters)
           </h2>
           <p className="text-[11px] text-slate-500 mt-0.5">
             {chartMode === 'funnel'
-              ? 'Raw stdout vs selector input vs downstream chars (no hidden work)'
-              : 'Downstream chars reaching main agent per case across all 4 arms'}
+              ? 'Raw CLI output vs text sent to osp-gen1 vs final assistant context'
+              : 'Final context chars per CLI run across all 4 strategies'}
           </p>
         </div>
 
@@ -121,21 +121,21 @@ export const StageFunnelChart: React.FC<StageFunnelChartProps> = ({ armSummaries
               <Legend iconType="square" wrapperStyle={{ fontSize: '11px', paddingTop: '4px' }} />
               <Bar
                 dataKey="rawChars"
-                name="Raw stdout"
+                name="Raw CLI output"
                 fill="#94a3b8"
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="selectorInChars"
-                name="Selector input"
+                name="Sent to osp-gen1"
                 fill="#d97706"
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="downstreamChars"
-                name="Downstream context"
+                name="Final context"
                 fill="#059669"
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
@@ -210,11 +210,11 @@ export const StageFunnelChart: React.FC<StageFunnelChartProps> = ({ armSummaries
         <Info className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
         <span>
           <strong className="font-semibold text-slate-800">Chars ≠ provider tokens:</strong>{' '}
-          Selector input chars are accounted separately from downstream chars.{' '}
+          Text sent to <code className="font-mono">osp-gen1</code> is tracked separately from final assistant context.{' '}
           {armSummaries.some((s) => s.sum_selector_tokens !== null) ? (
             <>
               Live <code className="font-mono font-semibold text-emerald-800">osp-gen1</code>{' '}
-              selector tokens &amp; USD cost are shown per arm above; main-model tokens remain{' '}
+              tokens &amp; USD cost are shown per arm above; main-model tokens remain{' '}
               <code className="font-mono font-semibold text-slate-800">null</code>.
             </>
           ) : (

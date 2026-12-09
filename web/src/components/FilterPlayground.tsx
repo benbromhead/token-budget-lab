@@ -50,12 +50,12 @@ export const FilterPlayground: React.FC<FilterPlaygroundProps> = ({ cases, exter
           </div>
           <div>
             <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
-              Interactive Client-Side Output Filter Playground ({STANDIN_FILTER_VERSION})
+              Interactive CLI Log Filter Playground ({STANDIN_FILTER_VERSION})
             </h2>
             <p className="text-xs text-slate-500">
-              Load any fixture or paste custom <code className="font-mono">git status</code> /{' '}
+              Load any CLI run or paste custom <code className="font-mono">git status</code> /{' '}
               <code className="font-mono">rg</code> / <code className="font-mono">pytest</code>{' '}
-              output to test live line compaction, char/byte delta, and evidence survival in TypeScript.
+              output to see how much noise the filter removes — and whether your target warning survives.
             </p>
           </div>
         </div>
@@ -103,7 +103,7 @@ export const FilterPlayground: React.FC<FilterPlaygroundProps> = ({ cases, exter
 
           <label className="md:col-span-5 block">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Target Evidence Substring (Survival Check)
+              Target Line or Warning (Survival Check)
             </span>
             <input
               type="text"
@@ -148,22 +148,22 @@ export const FilterPlayground: React.FC<FilterPlaygroundProps> = ({ cases, exter
             </div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
-            <div className="text-[10px] uppercase text-slate-500">Code-Point Chars</div>
+            <div className="text-[10px] uppercase text-slate-500">Characters</div>
             <div className="mt-0.5 font-bold text-slate-900 tabular-nums">
               {result.raw_chars.toLocaleString()} → {result.filtered_chars.toLocaleString()}{' '}
               <span className="text-indigo-700 font-semibold">(-{charDropPct}%)</span>
             </div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
-            <div className="text-[10px] uppercase text-slate-500">UTF-8 Bytes</div>
+            <div className="text-[10px] uppercase text-slate-500">Chars Removed</div>
             <div className="mt-0.5 font-bold text-slate-900 tabular-nums">
-              {result.raw_bytes.toLocaleString()} → {result.filtered_bytes.toLocaleString()} B
+              {(result.raw_chars - result.filtered_chars).toLocaleString()} ch
             </div>
           </div>
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
-            <div className="text-[10px] uppercase text-slate-500">Filtered SHA-256</div>
-            <div className="mt-0.5 font-semibold text-emerald-800 truncate" title={result.filtered_digest}>
-              {result.filtered_digest.slice(0, 22)}…
+            <div className="text-[10px] uppercase text-slate-500">Filter Mode</div>
+            <div className="mt-0.5 font-semibold text-slate-800 truncate">
+              {toolKind}
             </div>
           </div>
         </div>

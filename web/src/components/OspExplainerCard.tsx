@@ -66,7 +66,7 @@ export const OspExplainerCard: React.FC = () => {
             How <code className="font-mono text-emerald-800">osp-gen1</code> is used
           </h2>
           <p className="text-xs text-slate-600">
-            Span selector over raw or pre-filtered CLI transcripts so only verified evidence lines reach the downstream context.
+            Extracts only the relevant error, status, or config lines from noisy CLI output before feeding context to an AI coding assistant — keeping context small without losing warnings.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -93,7 +93,9 @@ export const OspExplainerCard: React.FC = () => {
             <Terminal className="h-3.5 w-3.5 text-slate-400" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Send the developer question plus raw CLI stdout (or output pre-trimmed by the stand-in filter) to{' '}
+            Send the developer question plus raw <code className="font-mono text-[11px] text-slate-800">git</code> /{' '}
+            <code className="font-mono text-[11px] text-slate-800">rg</code> /{' '}
+            <code className="font-mono text-[11px] text-slate-800">pytest</code> output (or pre-filtered logs) to{' '}
             <code className="font-mono text-[11px] text-slate-800">POST /v1/extract</code>.
           </p>
         </div>
@@ -109,8 +111,7 @@ export const OspExplainerCard: React.FC = () => {
             <Cpu className="h-3.5 w-3.5 text-emerald-600" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            Returns exact Unicode character offsets{' '}
-            <code className="font-mono text-[11px] text-emerald-900">[start, end)</code> for verbatim matching lines — or abstains when the answer is absent or was stripped upstream.
+            Extracts only the relevant lines needed to answer the question — or says &ldquo;not found&rdquo; (abstains) when the answer isn&apos;t there or was accidentally stripped by an upstream log filter.
           </p>
         </div>
 
@@ -120,12 +121,12 @@ export const OspExplainerCard: React.FC = () => {
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 font-mono text-[10px] font-bold text-white">
                 3
               </span>
-              Verified Result
+              Clean Context Handoff
             </span>
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Locally verifies every slice (<code className="font-mono text-[11px] text-slate-800">text[start:end] == quote</code>) and accounts for raw, selector-in, and downstream chars separately.
+            Confirms every extracted line matches the CLI output verbatim and tracks raw, filtered, and final context sizes separately so warnings aren&apos;t silently lost.
           </p>
         </div>
       </div>
@@ -157,13 +158,13 @@ export const OspExplainerCard: React.FC = () => {
 
           <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Valid Spans
+              Verbatim Quotes
             </div>
             <div className="mt-0.5 font-mono text-sm font-bold text-emerald-700 tabular-nums">
               {metrics.validSpans}/{metrics.citedCases} (100%)
             </div>
             <div className="mt-0.5 text-[11px] text-slate-500 truncate">
-              Exact Unicode slices
+              Exact matching lines
             </div>
           </div>
 

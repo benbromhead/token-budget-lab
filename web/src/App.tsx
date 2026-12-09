@@ -13,6 +13,7 @@ import { StageFunnelChart } from './components/StageFunnelChart';
 import { OutcomeMatrix } from './components/OutcomeMatrix';
 import { TranscriptDiffViewer } from './components/TranscriptDiffViewer';
 import { FilterPlayground } from './components/FilterPlayground';
+import { OspExplainerCard } from './components/OspExplainerCard';
 
 export const App: React.FC = () => {
   const [datasetMode, setDatasetMode] = useState<DatasetMode>('live');
@@ -149,6 +150,8 @@ export const App: React.FC = () => {
       </header>
 
       <main className="mx-auto max-w-[1400px] px-5 py-4 space-y-4">
+        <OspExplainerCard />
+
         {/* Top 2×2 Matrix Arm Summary Cards */}
         <section
           aria-label="2x2 experiment arm summaries"

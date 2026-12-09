@@ -1,0 +1,2 @@
+# Search command: rg -n "INVOICE_CURRENCY_FALLBACK" src/ — snapshot rev-2026-02-synthetic-a1b2c3d
+src/billing/defaults.py:7:INVOICE_CURRENCY_FALLBACK = "EUR"  # € default

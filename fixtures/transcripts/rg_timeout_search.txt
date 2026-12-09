@@ -1,0 +1,27 @@
+# Search command: rg -n "TIMEOUT|timeout" docs/ legacy/ tests/ src/ — repo synthetic/payments-kit (§3)
+docs/architecture.md:14:Gateway calls previously used a default timeout of 30.0s before the Zürich relay migration.
+docs/architecture.md:28:See docs/incidents.md for timeout budget notes on € settlement batches.
+docs/incidents.md:9:Incident 2024-11: legacy timeout = 45.0s caused worker queue saturation during peak close.
+docs/incidents.md:41:Post-mortem action item: cap retry timeout below 15.0s in production gateway client.
+docs/runbook.md:19:If upstream gateway timeout alerts fire, inspect ACTIVE_RETRY_TIMEOUT_S in src/gateway/client.py.
+docs/runbook.md:63:Do not confuse test stub timeouts (0.5s) with production client retry timeout settings.
+legacy/gateway_v1.py:11:# Deprecated v1 client — retained for migration audit only.
+legacy/gateway_v1.py:12:LEGACY_RETRY_TIMEOUT_S = 45.0  # retired in v2.0
+legacy/gateway_v1.py:39:def connect_legacy(timeout: float = LEGACY_RETRY_TIMEOUT_S) -> None:
+legacy/gateway_v1.py:44:    raise RuntimeError(f"legacy timeout {timeout}s disabled")
+legacy/webhook_v1.py:18:WEBHOOK_TIMEOUT_S = 60.0  # retired webhook dispatcher
+tests/conftest.py:15:TEST_DEFAULT_TIMEOUT_S = 0.5  # fast unit-test stub timeout
+tests/conftest.py:22:    monkeypatch.setenv("GATEWAY_TIMEOUT_OVERRIDE", "0.5")
+tests/test_gateway_client.py:18:def test_gateway_retry_timeout_override():
+tests/test_gateway_client.py:21:    stub_timeout = 0.5
+tests/test_gateway_client.py:34:def test_gateway_timeout_logging():
+tests/test_gateway_client.py:37:    fake_timeout = 2.0
+tests/test_settlement.py:51:    assert cfg.batch_timeout_s == 10.0
+src/settlement/batch.py:24:BATCH_FLUSH_TIMEOUT_S = 10.0
+src/settlement/batch.py:67:    return wait_for_flush(timeout=BATCH_FLUSH_TIMEOUT_S)
+src/gateway/config.py:19:HEALTHCHECK_TIMEOUT_S = 3.0
+src/gateway/config.py:25:CONNECT_HANDSHAKE_TIMEOUT_S = 4.0
+src/gateway/client.py:8:# Historical note: v1 used legacy timeout = 45.0s before Zürich relay cutover.
+src/gateway/client.py:14:ACTIVE_RETRY_TIMEOUT_S = 12.5  # §3.2 — active Zürich gateway retry timeout
+src/gateway/client.py:42:def fetch_settlement(endpoint: str, timeout: float = ACTIVE_RETRY_TIMEOUT_S) -> dict:
+src/gateway/client.py:49:    return _dispatch(endpoint, timeout=timeout)

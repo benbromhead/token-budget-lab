@@ -1,0 +1,33 @@
+On branch feat/ledger-café-rounding — snapshot rev-2026-02-synthetic-a1b2c3d
+Your branch is ahead of 'origin/main' by 2 commits.
+  (use "git push" to publish your local commits)
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	modified:   docs/changelog.md
+	new file:   tests/test_rounding_notes.py
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   src/ledger/rounding.py
+	modified:   src/ledger/export_café.py
+	modified:   README.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.tmp_local_notes.txt
+	build/coverage_draft.xml
+	logs/dev_run_2026_02_18.log
+	logs/dev_run_2026_02_19.log
+	logs/dev_run_2026_02_20.log
+	scratch/fixture_preview_01.json
+	scratch/fixture_preview_02.json
+	scratch/fixture_preview_03.json
+	scratch/fixture_preview_04.json
+	scratch/fixture_preview_05.json
+	scratch/fixture_preview_06.json
+	scratch/fixture_preview_07.json
+	scratch/fixture_preview_08.json
+	scratch/fixture_preview_09.json
+	scratch/fixture_preview_10.json

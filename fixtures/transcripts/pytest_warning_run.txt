@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspace/synthetic/payments-kit — rev-2026-02-synthetic-a1b2c3d
+configfile: pyproject.toml
+collected 8 items
+
+tests/test_fx_audit.py::test_eur_to_usd_rate PASSED                      [ 12%]
+tests/test_fx_audit.py::test_gbp_to_eur_rate PASSED                      [ 25%]
+tests/test_fx_audit.py::test_chf_zurich_rate PASSED                      [ 37%]
+tests/test_fx_audit.py::test_legacy_fx_compat PASSED                     [ 50%]
+tests/test_fx_audit.py::test_zero_amount_passthrough PASSED              [ 62%]
+tests/test_fx_audit.py::test_negative_refund_sign PASSED                 [ 75%]
+tests/test_fx_audit.py::test_rounding_precision PASSED                   [ 87%]
+tests/test_fx_audit.py::test_unknown_currency_raises PASSED              [100%]
+
+=============================== warnings summary ===============================
+tests/test_fx_audit.py::test_legacy_fx_compat
+  src/ledger/legacy_fx.py:42: DeprecationWarning: convert_eur_legacy() is deprecated; use convert_fx() — € rounding drift
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 8 passed, 1 warning in 0.19s ==========================

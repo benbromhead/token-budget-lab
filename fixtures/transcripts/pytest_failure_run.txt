@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspace/synthetic/payments-kit — rev-2026-02-synthetic-a1b2c3d
+configfile: pyproject.toml
+collected 19 items
+
+tests/test_billing_defaults.py::test_currency_fallback_eur PASSED        [  5%]
+tests/test_billing_defaults.py::test_invoice_prefix_utf8 PASSED          [ 10%]
+tests/test_gateway_client.py::test_handshake_timeout_bounds PASSED       [ 15%]
+tests/test_gateway_client.py::test_retry_backoff_jitter PASSED           [ 21%]
+tests/test_gateway_client.py::test_zurich_header_encoding PASSED         [ 26%]
+tests/test_ledger_export.py::test_csv_bom_disabled PASSED                [ 31%]
+tests/test_ledger_export.py::test_cafe_utf8_filename PASSED              [ 36%]
+tests/test_ledger_export.py::test_decimal_quantize_half_even PASSED      [ 42%]
+tests/test_ledger_export.py::test_empty_batch_header PASSED              [ 47%]
+tests/test_ledger_rounding.py::test_usd_minor_units PASSED               [ 52%]
+tests/test_ledger_rounding.py::test_jpy_zero_decimal PASSED              [ 57%]
+tests/test_ledger_rounding.py::test_eur_split_remainder FAILED           [ 63%]
+tests/test_settlement.py::test_batch_window_open PASSED                  [ 68%]
+tests/test_settlement.py::test_batch_window_close PASSED                 [ 73%]
+tests/test_settlement.py::test_idempotency_key_match PASSED              [ 78%]
+tests/test_settlement.py::test_fee_schedule_tier_a PASSED                [ 84%]
+tests/test_settlement.py::test_fee_schedule_tier_b PASSED                [ 89%]
+tests/test_settlement.py::test_reconcile_zero_diff PASSED                [ 94%]
+tests/test_settlement.py::test_reconcile_missing_ref PASSED              [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_eur_split_remainder _____________________________
+
+    def test_eur_split_remainder():
+        shares = allocate_eur_cents(total_cents=100, weights=[1, 1, 1])
+>       assert shares == [34, 33, 33]
+E       AssertionError: assert [33, 33, 33] == [34, 33, 33]
+E         At index 0 diff: 33 != 34 (€0.01 remainder dropped)
+
+tests/test_ledger_rounding.py:48: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ledger_rounding.py::test_eur_split_remainder - AssertionError: assert [33, 33, 33] == [34, 33, 33]
+========================= 1 failed, 18 passed in 0.41s =========================

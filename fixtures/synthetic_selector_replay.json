@@ -1,0 +1,151 @@
+{
+  "fixture_id": "cli-transcripts-2x2-v1",
+  "replay_type": "synthetic_fixture_replay",
+  "notice": "SYNTHETIC FIXTURE REPLAY — NOT LIVE MODEL OUTPUT. No token-savings claim is made from this offline replay; live not run.",
+  "model": null,
+  "version": "fixture-replay-v1",
+  "arms": {
+    "plain_selector": {
+      "c01_git_status_dirty_files": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "git_status_dirty",
+            "submitted_stage": "raw_stdout",
+            "submitted_text_digest": "sha256:f8cf3f3ed08408622afa9b175954d973563968fd88f781ce0ff6f96de583bbf9",
+            "char_start": 495,
+            "char_end": 568,
+            "quoted_text": "modified:   src/ledger/rounding.py\n\tmodified:   src/ledger/export_café.py"
+          }
+        ]
+      },
+      "c02_git_status_untracked_absence": {
+        "status": "abstained",
+        "spans": []
+      },
+      "c03_search_auth_timeout_needle": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "rg_timeout_search",
+            "submitted_stage": "raw_stdout",
+            "submitted_text_digest": "sha256:837f8048271612f404b80862be8f9a72b8fa9cd2b0e4294c3245df5636d9be95",
+            "char_start": 2006,
+            "char_end": 2106,
+            "quoted_text": "src/gateway/client.py:14:ACTIVE_RETRY_TIMEOUT_S = 12.5  # §3.2 — active Zürich gateway retry timeout"
+          }
+        ]
+      },
+      "c04_search_tiny_exact_hit": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "rg_tiny_currency",
+            "submitted_stage": "raw_stdout",
+            "submitted_text_digest": "sha256:00e144e947e2d3cb99a8913fd5b8a78d23924ea5162bd7fdf0c41b81ef158d3d",
+            "char_start": 98,
+            "char_end": 170,
+            "quoted_text": "src/billing/defaults.py:7:INVOICE_CURRENCY_FALLBACK = \"EUR\"  # € default"
+          }
+        ]
+      },
+      "c05_pytest_failure_root_cause": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "pytest_failure_run",
+            "submitted_stage": "raw_stdout",
+            "submitted_text_digest": "sha256:9fc46f1558b4711a41459fccc067d25ab3b95dcd60dbd19592ec14cbb0d29394",
+            "char_start": 2390,
+            "char_end": 2506,
+            "quoted_text": "FAILED tests/test_ledger_rounding.py::test_eur_split_remainder - AssertionError: assert [33, 33, 33] == [34, 33, 33]"
+          }
+        ]
+      },
+      "c06_pytest_warning_overfiltered": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "pytest_warning_run",
+            "submitted_stage": "raw_stdout",
+            "submitted_text_digest": "sha256:7e90356b376e26cc881e87b74c2af90aa241f3412f1a00133edbb6828484412a",
+            "char_start": 1076,
+            "char_end": 1195,
+            "quoted_text": "src/ledger/legacy_fx.py:42: DeprecationWarning: convert_eur_legacy() is deprecated; use convert_fx() — € rounding drift"
+          }
+        ]
+      }
+    },
+    "filter_selector": {
+      "c01_git_status_dirty_files": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "git_status_dirty",
+            "submitted_stage": "filtered_stdout",
+            "submitted_text_digest": "sha256:4dfd3a33afb84e774aad0510e6240d647fa5e4341f6f8e4a4bd3cd6d07326f39",
+            "char_start": 150,
+            "char_end": 206,
+            "quoted_text": "  M src/ledger/rounding.py\n  M src/ledger/export_café.py"
+          }
+        ]
+      },
+      "c02_git_status_untracked_absence": {
+        "status": "abstained",
+        "spans": []
+      },
+      "c03_search_auth_timeout_needle": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "rg_timeout_search",
+            "submitted_stage": "filtered_stdout",
+            "submitted_text_digest": "sha256:17790e6fe740ec39fdeb7e2f0bf99dc30d2aca89b8dc60b2747de5beb390a976",
+            "char_start": 1713,
+            "char_end": 1795,
+            "quoted_text": "  L14: ACTIVE_RETRY_TIMEOUT_S = 12.5  # §3.2 — active Zürich gateway retry timeout"
+          }
+        ]
+      },
+      "c04_search_tiny_exact_hit": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "rg_tiny_currency",
+            "submitted_stage": "filtered_stdout",
+            "submitted_text_digest": "sha256:e0b096fda5c1eec29ce4af8079f85591f40c5b0fe06066081037075bd6f292d9",
+            "char_start": 25,
+            "char_end": 77,
+            "quoted_text": "  L7: INVOICE_CURRENCY_FALLBACK = \"EUR\"  # € default"
+          }
+        ]
+      },
+      "c05_pytest_failure_root_cause": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "pytest_failure_run",
+            "submitted_stage": "filtered_stdout",
+            "submitted_text_digest": "sha256:0955ed782e1efe39e75a9a2f18fee4b0426c2ad9b389dc57380e96fcb93905ce",
+            "char_start": 562,
+            "char_end": 678,
+            "quoted_text": "FAILED tests/test_ledger_rounding.py::test_eur_split_remainder - AssertionError: assert [33, 33, 33] == [34, 33, 33]"
+          }
+        ]
+      },
+      "c06_pytest_warning_overfiltered": {
+        "status": "answered",
+        "spans": [
+          {
+            "source_id": "pytest_warning_run",
+            "submitted_stage": "filtered_stdout",
+            "submitted_text_digest": "sha256:ddd126247bbaf8ed2cc5117c2c0b99d01993b7bfe4ae19e6e68d0d0920780f88",
+            "char_start": 25,
+            "char_end": 53,
+            "quoted_text": "8 passed, 1 warning in 0.19s"
+          }
+        ]
+      }
+    }
+  }
+}

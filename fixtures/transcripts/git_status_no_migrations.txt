@@ -1,0 +1,21 @@
+On branch feat/eu-settlement-€-audit — snapshot rev-2026-02-synthetic-a1b2c3d
+Your branch is up to date with 'origin/feat/eu-settlement-€-audit'.
+
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	modified:   src/settlement/batch.py
+	modified:   docs/runbook.md
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   src/settlement/fees.py
+	modified:   tests/test_batch.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	logs/settlement_trace_01.log
+	logs/settlement_trace_02.log
+	logs/settlement_trace_03.log
+	logs/settlement_trace_04.log
+	scratch/migration_draft_note.txt

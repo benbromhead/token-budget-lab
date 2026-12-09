@@ -1,0 +1,88 @@
+{
+  "fixture_id": "cli-transcripts-2x2-v1",
+  "schema_version": "1.0.0",
+  "repo": "synthetic/payments-kit",
+  "commit": "rev-2026-02-synthetic-a1b2c3d",
+  "description": "Six benign synthetic CLI transcripts (git status, rg search, pytest) for a 2x2 output-filtering x span-selection experiment. Original CC0 1.0 fixtures.",
+  "normalization": {
+    "encoding": "utf-8",
+    "line_endings": "LF (\\n); CRLF and CR normalized to LF prior to hashing and indexing",
+    "offset_unit": "unicode_code_point",
+    "offset_convention": "half_open [start, end)",
+    "line_numbering": "1-based derived from exact submitted text (raw_stdout or filtered_stdout)"
+  },
+  "cases": [
+    {
+      "case_id": "c01_git_status_dirty_files",
+      "source_id": "git_status_dirty",
+      "repo": "synthetic/payments-kit",
+      "commit": "rev-2026-02-synthetic-a1b2c3d",
+      "path": "fixtures/transcripts/git_status_dirty.txt",
+      "tool_kind": "git_status",
+      "command_label": "git status",
+      "question": "Which tracked files under src/ have unstaged modifications?",
+      "sha256_digest": "sha256:f8cf3f3ed08408622afa9b175954d973563968fd88f781ce0ff6f96de583bbf9",
+      "char_len": 1140
+    },
+    {
+      "case_id": "c02_git_status_untracked_absence",
+      "source_id": "git_status_no_migrations",
+      "repo": "synthetic/payments-kit",
+      "commit": "rev-2026-02-synthetic-a1b2c3d",
+      "path": "fixtures/transcripts/git_status_no_migrations.txt",
+      "tool_kind": "git_status",
+      "command_label": "git status",
+      "question": "Which database migration files under migrations/ are staged for commit?",
+      "sha256_digest": "sha256:c5b0bb20316599698687c37bfa387909637ef4d571739a859d61a04202546bae",
+      "char_len": 761
+    },
+    {
+      "case_id": "c03_search_auth_timeout_needle",
+      "source_id": "rg_timeout_search",
+      "repo": "synthetic/payments-kit",
+      "commit": "rev-2026-02-synthetic-a1b2c3d",
+      "path": "fixtures/transcripts/rg_timeout_search.txt",
+      "tool_kind": "rg_search",
+      "command_label": "rg -n \"TIMEOUT|timeout\" docs/ legacy/ tests/ src/",
+      "question": "In src/gateway/client.py, what is the active retry timeout constant (excluding deprecated comments and test stubs)?",
+      "sha256_digest": "sha256:837f8048271612f404b80862be8f9a72b8fa9cd2b0e4294c3245df5636d9be95",
+      "char_len": 2291
+    },
+    {
+      "case_id": "c04_search_tiny_exact_hit",
+      "source_id": "rg_tiny_currency",
+      "repo": "synthetic/payments-kit",
+      "commit": "rev-2026-02-synthetic-a1b2c3d",
+      "path": "fixtures/transcripts/rg_tiny_currency.txt",
+      "tool_kind": "rg_search",
+      "command_label": "rg -n \"INVOICE_CURRENCY_FALLBACK\" src/",
+      "question": "What value is assigned to INVOICE_CURRENCY_FALLBACK in src/billing/defaults.py?",
+      "sha256_digest": "sha256:00e144e947e2d3cb99a8913fd5b8a78d23924ea5162bd7fdf0c41b81ef158d3d",
+      "char_len": 171
+    },
+    {
+      "case_id": "c05_pytest_failure_root_cause",
+      "source_id": "pytest_failure_run",
+      "repo": "synthetic/payments-kit",
+      "commit": "rev-2026-02-synthetic-a1b2c3d",
+      "path": "fixtures/transcripts/pytest_failure_run.txt",
+      "tool_kind": "pytest",
+      "command_label": "pytest -vv",
+      "question": "Which test failed in the pytest run and what was the exact AssertionError mismatch?",
+      "sha256_digest": "sha256:9fc46f1558b4711a41459fccc067d25ab3b95dcd60dbd19592ec14cbb0d29394",
+      "char_len": 2588
+    },
+    {
+      "case_id": "c06_pytest_warning_overfiltered",
+      "source_id": "pytest_warning_run",
+      "repo": "synthetic/payments-kit",
+      "commit": "rev-2026-02-synthetic-a1b2c3d",
+      "path": "fixtures/transcripts/pytest_warning_run.txt",
+      "tool_kind": "pytest",
+      "command_label": "pytest -vv tests/test_fx_audit.py",
+      "question": "Which deprecated helper triggered the DeprecationWarning during the pytest run, and in which file and line?",
+      "sha256_digest": "sha256:7e90356b376e26cc881e87b74c2af90aa241f3412f1a00133edbb6828484412a",
+      "char_len": 1369
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "fixture_id": "cli-transcripts-2x2-v1",
+  "description": "Hand-labelled ground truth kept strictly separate from model inputs (fixtures/manifest.json).",
+  "labels": {
+    "c01_git_status_dirty_files": {
+      "expected_status": "answerable",
+      "required_substrings": [
+        "src/ledger/rounding.py",
+        "src/ledger/export_café.py"
+      ],
+      "forbidden_substrings": [],
+      "stacking_regime": "overlapping_noise_filter_suffices",
+      "note": "Stand-in filter removes ~70% of git advice/untracked noise; adding a selector yields minimal extra reduction."
+    },
+    "c02_git_status_untracked_absence": {
+      "expected_status": "abstain",
+      "required_substrings": [],
+      "forbidden_substrings": [
+        "migrations/"
+      ],
+      "stacking_regime": "abstention_check",
+      "note": "No migrations/ files are staged; selector arms must abstain cleanly."
+    },
+    "c03_search_auth_timeout_needle": {
+      "expected_status": "answerable",
+      "required_substrings": [
+        "ACTIVE_RETRY_TIMEOUT_S = 12.5"
+      ],
+      "forbidden_substrings": [
+        "LEGACY_RETRY_TIMEOUT_S = 45.0"
+      ],
+      "stacking_regime": "distinct_work_complementary",
+      "note": "Filter only compacts repeated file paths (~15%); selector isolates the active constant from legacy/test decoys."
+    },
+    "c04_search_tiny_exact_hit": {
+      "expected_status": "answerable",
+      "required_substrings": [
+        "INVOICE_CURRENCY_FALLBACK = \"EUR\""
+      ],
+      "forbidden_substrings": [],
+      "stacking_regime": "cheaper_baseline_wins",
+      "note": "Raw output is only 171 chars; plain unfiltered baseline wins with zero filter or selector overhead."
+    },
+    "c05_pytest_failure_root_cause": {
+      "expected_status": "answerable",
+      "required_substrings": [
+        "test_eur_split_remainder",
+        "assert [33, 33, 33] == [34, 33, 33]"
+      ],
+      "forbidden_substrings": [],
+      "stacking_regime": "mostly_overlapping_noise",
+      "note": "Filter already strips 18 PASSED lines (~71% char drop); selector narrows the remaining failure summary modestly."
+    },
+    "c06_pytest_warning_overfiltered": {
+      "expected_status": "answerable",
+      "required_substrings": [
+        "src/ledger/legacy_fx.py:42",
+        "convert_eur_legacy()"
+      ],
+      "forbidden_substrings": [],
+      "stacking_regime": "failure_condition_overfiltering",
+      "note": "Lossy stand-in filter strips warnings summary; filter_none loses the answer and filter_selector cites a valid but insufficient summary line."
+    }
+  }
+}
